@@ -466,6 +466,53 @@ select {
   color: var(--muted);
 }
 
+.login-body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+}
+
+.login-page {
+  width: min(32rem, 100%);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.login-brand h1 {
+  margin: 0.15rem 0 0.5rem;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2rem, 6vw, 2.75rem);
+}
+
+.login-brand p.muted {
+  margin: 0;
+}
+
+.login-card {
+  margin: 0;
+}
+
+.login-foot {
+  margin: 0;
+  text-align: center;
+}
+
+.static-home-copy {
+  text-align: center;
+  max-width: 28rem;
+}
+
+.static-home-copy h1 {
+  margin: 0 0 1rem;
+}
+
+.site-https-note {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
 .auth-gate {
   width: min(28rem, 100%);
   margin: 3rem auto;

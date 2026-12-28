@@ -1,4 +1,11 @@
 (function () {
+  const LOGIN_URL = "login.html?return=admin.html";
+
+  if (!AytaStore.currentSession()) {
+    location.replace(LOGIN_URL);
+    return;
+  }
+
   const listEl = document.getElementById("app-list");
   const emptyEl = document.getElementById("empty-list");
   const form = document.getElementById("app-form");
@@ -396,39 +403,9 @@
     setStatus("Yayındaki veri yüklendi.");
   });
 
-  function setAuthState() {
+  function refreshAuthLabel() {
     const session = AytaStore.currentSession();
-    const gate = document.getElementById("auth-gate");
-    const panel = document.getElementById("admin-panel");
-    const emailLabel = document.getElementById("auth-email-label");
-    if (session && session.access_token) {
-      gate.hidden = true;
-      panel.hidden = false;
-      emailLabel.textContent = session.email || "";
-    } else {
-      gate.hidden = false;
-      panel.hidden = true;
-      emailLabel.textContent = "";
-    }
-  }
-
-  async function handleAuth(mode) {
-    const email = document.getElementById("auth-email").value.trim();
-    const password = document.getElementById("auth-password").value;
-    const authStatus = document.getElementById("auth-status");
-    if (!email || !password) {
-      authStatus.textContent = "E-posta ve şifre gerekli.";
-      return;
-    }
-    try {
-      if (mode === "signup") await AytaStore.signUp(email, password);
-      else await AytaStore.signIn(email, password);
-      authStatus.textContent = "";
-      setAuthState();
-      await initCatalog();
-    } catch (error) {
-      authStatus.textContent = error.message || "Giriş yapılamadı.";
-    }
+    document.getElementById("auth-email-label").textContent = (session && session.email) || "";
   }
 
   async function initCatalog() {
@@ -437,25 +414,16 @@
     renderList();
   }
 
-  document.getElementById("auth-login-btn").addEventListener("click", () => handleAuth("login"));
-  document.getElementById("auth-signup-btn").addEventListener("click", () => handleAuth("signup"));
   document.getElementById("auth-logout-btn").addEventListener("click", () => {
     AytaStore.signOut();
     AytaStore.clearDraft();
-    apps = [];
-    selectedId = null;
-    form.hidden = true;
-    placeholder.hidden = false;
-    renderList();
-    setAuthState();
+    location.replace("login.html");
   });
 
-  setAuthState();
-  if (AytaStore.currentSession()) {
-    initCatalog().catch(() => {
-      apps = [];
-      renderList();
-      setStatus("Yayındaki veri okunamadı.");
-    });
-  }
+  refreshAuthLabel();
+  initCatalog().catch(() => {
+    apps = [];
+    renderList();
+    setStatus("Yayındaki veri okunamadı.");
+  });
 })();
