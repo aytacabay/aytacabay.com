@@ -1,7 +1,20 @@
 (function (global) {
   const STORAGE_KEY = "aytacabay.apps.draft";
   const PREVIEW_KEY = "aytacabay.apps.preview";
+  const SESSION_KEY = "aytacabay.admin.session";
   const DATA_URL = "data/apps.json";
+
+  function config() {
+    return global.AytaConfig || {};
+  }
+
+  function supabaseUrl() {
+    return String(config().supabaseUrl || "").replace(/\/$/, "");
+  }
+
+  function supabaseKey() {
+    return String(config().supabaseKey || "");
+  }
 
   function slugify(value) {
     return String(value || "")
@@ -109,12 +122,134 @@
     }
   }
 
-  async function fetchPublished() {
-    const response = await fetch(DATA_URL, { cache: "no-store" });
+  function readSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeSession(session) {
+    if (!session) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return;
+    }
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  }
+
+  function authHeaders(session) {
+    const key = supabaseKey();
+    const headers = {
+      apikey: key,
+      Authorization: "Bearer " + ((session && session.access_token) || key),
+    };
+    return headers;
+  }
+
+  async function authRequest(path, body) {
+    const response = await fetch(supabaseUrl() + path, {
+      method: "POST",
+      headers: {
+        apikey: supabaseKey(),
+        Authorization: "Bearer " + supabaseKey(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error_description || data.msg || data.error || "Giriş yapılamadı.");
+    }
+    return data;
+  }
+
+  async function signIn(email, password) {
+    const data = await authRequest("/auth/v1/token?grant_type=password", { email, password });
+    const session = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      email: (data.user && data.user.email) || email,
+    };
+    writeSession(session);
+    return session;
+  }
+
+  async function signUp(email, password) {
+    const data = await authRequest("/auth/v1/signup", { email, password });
+    if (data.access_token) {
+      const session = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        email: (data.user && data.user.email) || email,
+      };
+      writeSession(session);
+      return session;
+    }
+    throw new Error("Hesap oluşturuldu. E-posta onayından sonra giriş yapın.");
+  }
+
+  function signOut() {
+    writeSession(null);
+  }
+
+  function currentSession() {
+    return readSession();
+  }
+
+  async function fetchRemoteCatalog() {
+    const response = await fetch(supabaseUrl() + "/rest/v1/site_catalog?id=eq.1&select=apps", {
+      headers: authHeaders(),
+      cache: "no-store",
+    });
     if (!response.ok) {
       throw new Error("Uygulama verisi okunamadı.");
     }
-    return normalizeCatalog(await response.json());
+    const rows = await response.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    return normalizeCatalog(row && row.apps);
+  }
+
+  async function fetchPublished() {
+    try {
+      return await fetchRemoteCatalog();
+    } catch (error) {
+      const response = await fetch(DATA_URL, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error("Uygulama verisi okunamadı.");
+      }
+      return normalizeCatalog(await response.json());
+    }
+  }
+
+  async function savePublished(apps) {
+    const session = readSession();
+    if (!session || !session.access_token) {
+      throw new Error("Kaydetmek için yönetici girişi gerekli.");
+    }
+    const catalog = normalizeCatalog(apps);
+    const response = await fetch(supabaseUrl() + "/rest/v1/site_catalog?id=eq.1", {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(session),
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify({
+        apps: catalog,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (!response.ok) {
+      throw new Error("Yayın kaydı yazılamadı.");
+    }
+    const rows = await response.json();
+    if (!Array.isArray(rows) || !rows.length) {
+      throw new Error("Bu hesap siteyi güncelleyemez.");
+    }
+    writeDraft(catalog);
+    return catalog;
   }
 
   function isPreviewMode() {
@@ -123,8 +258,9 @@
 
   async function loadApps(options) {
     const includeDrafts = Boolean(options && options.includeDrafts) || isPreviewMode();
-    const draft = readDraft();
-    const apps = draft || (await fetchPublished());
+    const published = await fetchPublished();
+    const draft = includeDrafts ? readDraft() : null;
+    const apps = draft || published;
     return {
       apps: includeDrafts ? apps : apps.filter((app) => app.published),
       source: draft ? "draft" : "published",
@@ -152,6 +288,7 @@
   global.AytaStore = {
     STORAGE_KEY,
     PREVIEW_KEY,
+    SESSION_KEY,
     slugify,
     uniqueId,
     normalizeApp,
@@ -162,10 +299,15 @@
     writePreview,
     readPreview,
     fetchPublished,
+    savePublished,
     loadApps,
     findApp,
     downloadJson,
     pageUrl,
     isPreviewMode,
+    signIn,
+    signUp,
+    signOut,
+    currentSession,
   };
 })(window);
