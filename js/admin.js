@@ -93,7 +93,7 @@
     document.getElementById("field-id").value = app.id || "";
     document.getElementById("field-name").value = app.name || "";
     document.getElementById("field-short").value = app.shortDescription || "";
-    document.getElementById("field-detail").value = app.detailedDescription || "";
+    document.getElementById("field-about").value = app.about || app.detailedDescription || "";
     document.getElementById("field-privacy").value = app.privacyPolicy || "";
     document.getElementById("field-terms").value = app.termsOfUse || "";
     draftLinks = (app.links || []).map((link) => ({ ...link }));
@@ -101,7 +101,24 @@
     if (!draftLinks.length) draftLinks.push({ label: "", url: "" });
     renderLinks();
     renderShots();
+    renderStoreUrls(app.id);
     setStatus("");
+  }
+
+  function absolutePageUrl(page, id) {
+    return new URL(AytaStore.pageUrl(page, id), location.href).href;
+  }
+
+  function renderStoreUrls(id) {
+    const box = document.getElementById("store-urls");
+    if (!id) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    document.getElementById("url-app").value = absolutePageUrl("uygulama.html", id);
+    document.getElementById("url-privacy").value = absolutePageUrl("gizlilik.html", id);
+    document.getElementById("url-terms").value = absolutePageUrl("kosullar.html", id);
   }
 
   function selectApp(id) {
@@ -118,6 +135,7 @@
       id: "",
       name: "",
       shortDescription: "",
+      about: "",
       detailedDescription: "",
       links: [],
       screenshots: [],
@@ -146,7 +164,8 @@
         id: currentId || undefined,
         name: document.getElementById("field-name").value,
         shortDescription: document.getElementById("field-short").value,
-        detailedDescription: document.getElementById("field-detail").value,
+        about: document.getElementById("field-about").value,
+        detailedDescription: document.getElementById("field-about").value,
         links: draftLinks,
         screenshots: draftShots,
         privacyPolicy: document.getElementById("field-privacy").value,

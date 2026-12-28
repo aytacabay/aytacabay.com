@@ -59,10 +59,14 @@
               Kısa açıklama
               <input id="field-short" name="shortDescription" maxlength="180" />
             </label>
-            <label>
-              Detaylı açıklama
-              <textarea id="field-detail" name="detailedDescription" rows="6"></textarea>
-            </label>
+
+            <fieldset>
+              <legend>Hakkında</legend>
+              <label>
+                Uygulama hakkında
+                <textarea id="field-about" name="about" rows="6"></textarea>
+              </label>
+            </fieldset>
 
             <fieldset>
               <legend>Mağaza / indirme bağlantıları</legend>
@@ -73,24 +77,48 @@
             <fieldset>
               <legend>Ekran görüntüleri</legend>
               <div id="shots-list" class="shot-grid"></div>
+              <label class="file-upload">
+                Ekran görüntüsü yükle
+                <input type="file" id="shot-file" accept="image/*" multiple />
+              </label>
               <div class="row">
-                <label class="btn btn-ghost file-btn">
-                  Görsel yükle
-                  <input type="file" id="shot-file" accept="image/*" multiple hidden />
-                </label>
-                <input id="shot-url" type="url" placeholder="veya görsel adresi yapıştırın" />
+                <input id="shot-url" type="url" placeholder="İsteğe bağlı: görsel adresi" />
                 <button type="button" class="btn btn-ghost" id="add-shot-url-btn">Adres ekle</button>
               </div>
             </fieldset>
 
-            <label>
-              Gizlilik politikası
-              <textarea id="field-privacy" name="privacyPolicy" rows="7"></textarea>
-            </label>
-            <label>
-              Kullanım koşulları
-              <textarea id="field-terms" name="termsOfUse" rows="7"></textarea>
-            </label>
+            <fieldset>
+              <legend>Gizlilik politikası</legend>
+              <label>
+                Gizlilik politikası metni
+                <textarea id="field-privacy" name="privacyPolicy" rows="7"></textarea>
+              </label>
+            </fieldset>
+
+            <fieldset>
+              <legend>Kullanım koşulları</legend>
+              <label>
+                Kullanım koşulları metni
+                <textarea id="field-terms" name="termsOfUse" rows="7"></textarea>
+              </label>
+            </fieldset>
+
+            <fieldset id="store-urls" hidden>
+              <legend>Mağaza için sayfa adresleri</legend>
+              <p class="muted">Bu adresleri App Store veya Google Play kaydına yapıştırabilirsiniz.</p>
+              <label>
+                Uygulama sayfası
+                <input id="url-app" readonly />
+              </label>
+              <label>
+                Gizlilik politikası
+                <input id="url-privacy" readonly />
+              </label>
+              <label>
+                Kullanım koşulları
+                <input id="url-terms" readonly />
+              </label>
+            </fieldset>
 
             <div class="row">
               <button type="submit" class="btn btn-primary">Kaydet</button>

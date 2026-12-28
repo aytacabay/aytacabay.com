@@ -46,12 +46,17 @@
       id: raw.id && String(raw.id).trim() ? String(raw.id).trim() : uniqueId(name, apps, currentId),
       name,
       shortDescription: String(raw.shortDescription || "").trim(),
-      detailedDescription: String(raw.detailedDescription || "").trim(),
+      about: String(raw.about || raw.detailedDescription || "").trim(),
+      detailedDescription: String(raw.about || raw.detailedDescription || "").trim(),
       links,
       screenshots,
       privacyPolicy: String(raw.privacyPolicy || "").trim(),
       termsOfUse: String(raw.termsOfUse || "").trim(),
     };
+  }
+
+  function pageUrl(page, id) {
+    return page + "?id=" + encodeURIComponent(id);
   }
 
   function normalizeCatalog(raw) {
@@ -130,5 +135,6 @@
     loadApps,
     findApp,
     downloadJson,
+    pageUrl,
   };
 })(window);
