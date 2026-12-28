@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yönetim · Aytaç Abay</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body class="admin-body">
+    <div class="admin-shell">
+      <header class="admin-top">
+        <div>
+          <p class="eyebrow">Yönetim paneli</p>
+          <h1>Uygulamalar</h1>
+        </div>
+        <div class="admin-top-actions">
+          <a class="btn btn-ghost" href="index.html">Siteyi aç</a>
+          <button type="button" class="btn btn-ghost" id="import-btn">İçe aktar</button>
+          <button type="button" class="btn btn-primary" id="export-btn">apps.json dışa aktar</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden />
+        </div>
+      </header>
+
+      <p class="admin-note">
+        Bu panel ücretsiz statik sitede çalışır. Kaydettiğiniz değişiklikler yalnızca bu tarayıcıda
+        görünür. Ziyaretçilerin görmesi için dışa aktardığınız <code>apps.json</code> dosyasını
+        depodaki <code>data/apps.json</code> ile değiştirip yayımlamanız gerekir.
+      </p>
+
+      <div class="admin-layout">
+        <aside class="admin-list-panel">
+          <div class="admin-list-head">
+            <h2>Kayıtlı uygulamalar</h2>
+            <button type="button" class="btn btn-primary" id="new-app-btn">Yeni uygulama</button>
+          </div>
+          <ul id="app-list" class="admin-list"></ul>
+          <p id="empty-list" class="muted">Henüz uygulama yok.</p>
+          <button type="button" class="btn btn-ghost btn-block" id="reset-btn">
+            Yayındaki veriye dön
+          </button>
+        </aside>
+
+        <section class="admin-editor" id="editor">
+          <p class="muted" id="editor-placeholder">Düzenlemek için bir uygulama seçin veya yeni ekleyin.</p>
+          <form id="app-form" hidden>
+            <input type="hidden" id="field-id" />
+            <label>
+              Ad
+              <input id="field-name" name="name" required maxlength="80" />
+            </label>
+            <label>
+              Kısa açıklama
+              <input id="field-short" name="shortDescription" maxlength="180" />
+            </label>
+            <label>
+              Detaylı açıklama
+              <textarea id="field-detail" name="detailedDescription" rows="6"></textarea>
+            </label>
+
+            <fieldset>
+              <legend>Mağaza / indirme bağlantıları</legend>
+              <div id="links-list" class="stack"></div>
+              <button type="button" class="btn btn-ghost" id="add-link-btn">Bağlantı ekle</button>
+            </fieldset>
+
+            <fieldset>
+              <legend>Ekran görüntüleri</legend>
+              <div id="shots-list" class="shot-grid"></div>
+              <div class="row">
+                <label class="btn btn-ghost file-btn">
+                  Görsel yükle
+                  <input type="file" id="shot-file" accept="image/*" multiple hidden />
+                </label>
+                <input id="shot-url" type="url" placeholder="veya görsel adresi yapıştırın" />
+                <button type="button" class="btn btn-ghost" id="add-shot-url-btn">Adres ekle</button>
+              </div>
+            </fieldset>
+
+            <label>
+              Gizlilik politikası
+              <textarea id="field-privacy" name="privacyPolicy" rows="7"></textarea>
+            </label>
+            <label>
+              Kullanım koşulları
+              <textarea id="field-terms" name="termsOfUse" rows="7"></textarea>
+            </label>
+
+            <div class="row">
+              <button type="submit" class="btn btn-primary">Kaydet</button>
+              <button type="button" class="btn btn-danger" id="delete-btn">Sil</button>
+            </div>
+            <p id="form-status" class="form-status" role="status"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+    <script src="js/store.js"></script>
+    <script src="js/admin.js"></script>
+  </body>
+</html>
