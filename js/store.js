@@ -100,8 +100,40 @@
     return readJson(localStorage, STORAGE_KEY);
   }
 
+  function isQuotaError(error) {
+    if (!error) return false;
+    if (error.name === "QuotaExceededError") return true;
+    if (error.code === 22 || error.code === 1014) return true;
+    return /quota/i.test(String(error.message || ""));
+  }
+
   function writeDraft(apps) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeCatalog(apps)));
+  }
+
+  function syncDraftAfterPublish(catalog) {
+    try {
+      writeDraft(catalog);
+    } catch (error) {
+      if (isQuotaError(error)) {
+        clearDraft();
+        return;
+      }
+      throw error;
+    }
+  }
+
+  async function parsePatchError(response) {
+    const data = await response.json().catch(() => ({}));
+    const message =
+      data.message ||
+      data.error ||
+      data.details ||
+      data.hint ||
+      data.error_description ||
+      data.msg;
+    if (message) return String(message);
+    return "Yayın kaydı yazılamadı (" + response.status + ").";
   }
 
   function clearDraft() {
@@ -242,13 +274,13 @@
       }),
     });
     if (!response.ok) {
-      throw new Error("Yayın kaydı yazılamadı.");
+      throw new Error(await parsePatchError(response));
     }
     const rows = await response.json();
     if (!Array.isArray(rows) || !rows.length) {
       throw new Error("Bu hesap siteyi güncelleyemez.");
     }
-    writeDraft(catalog);
+    syncDraftAfterPublish(catalog);
     return catalog;
   }
 

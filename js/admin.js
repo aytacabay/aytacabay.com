@@ -21,12 +21,91 @@
   let draftShots = [];
   let draftIcon = "";
 
+  const MAX_IMAGE_BYTES = 500 * 1024;
+  const MAX_CATALOG_BYTES = 4 * 1024 * 1024;
+
   function setStatus(message) {
     statusEl.textContent = message || "";
   }
 
-  async function persist() {
-    apps = await AytaStore.savePublished(apps);
+  function dataUrlByteSize(dataUrl) {
+    const base64 = String(dataUrl || "").split(",")[1] || "";
+    return Math.ceil((base64.length * 3) / 4);
+  }
+
+  function catalogByteSize(nextApps) {
+    return new Blob([JSON.stringify(AytaStore.normalizeCatalog(nextApps))]).size;
+  }
+
+  function ensureCatalogFits(nextApps) {
+    const size = catalogByteSize(nextApps);
+    if (size > MAX_CATALOG_BYTES) {
+      throw new Error(
+        "Katalog çok büyük (" +
+          Math.round(size / 1024) +
+          " KB). Görüntüleri küçültün veya bazı ekran görüntülerini kaldırın."
+      );
+    }
+  }
+
+  async function persist(nextApps) {
+    const payload = nextApps || apps;
+    ensureCatalogFits(payload);
+    apps = await AytaStore.savePublished(payload);
+  }
+
+  function compressDataUrl(dataUrl, mime) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1280;
+        let width = img.naturalWidth || img.width;
+        let height = img.naturalHeight || img.height;
+        if (width > maxDim || height > maxDim) {
+          const scale = maxDim / Math.max(width, height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Görsel işlenemedi."));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const preferJpeg = mime !== "image/png" && mime !== "image/webp";
+        let quality = 0.86;
+        let result = canvas.toDataURL(preferJpeg ? "image/jpeg" : "image/png", quality);
+        while (dataUrlByteSize(result) > MAX_IMAGE_BYTES && quality > 0.35) {
+          quality -= 0.08;
+          result = canvas.toDataURL("image/jpeg", quality);
+        }
+        if (dataUrlByteSize(result) > MAX_IMAGE_BYTES) {
+          reject(
+            new Error(
+              "Görsel " + Math.round(MAX_IMAGE_BYTES / 1024) + " KB sınırını aşıyor. Daha küçük bir dosya seçin."
+            )
+          );
+          return;
+        }
+        resolve(result);
+      };
+      img.onerror = () => reject(new Error("Görsel işlenemedi."));
+      img.src = dataUrl;
+    });
+  }
+
+  async function processImageFile(file) {
+    if (!file || !String(file.type || "").startsWith("image/")) {
+      throw new Error("Yalnızca görsel dosyaları yüklenebilir.");
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    if (dataUrlByteSize(dataUrl) <= MAX_IMAGE_BYTES) {
+      return dataUrl;
+    }
+    return compressDataUrl(dataUrl, file.type);
   }
 
   function escapeAttr(value) {
@@ -256,16 +335,17 @@
       return;
     }
 
+    const nextApps = apps.slice();
     if (!currentId) {
-      apps.push(next);
+      nextApps.push(next);
     } else {
-      const index = apps.findIndex((app) => app.id === currentId);
-      if (index >= 0) apps[index] = next;
-      else apps.push(next);
+      const index = nextApps.findIndex((app) => app.id === currentId);
+      if (index >= 0) nextApps[index] = next;
+      else nextApps.push(next);
     }
 
     try {
-      await persist();
+      await persist(nextApps);
       selectedId = next.id;
       renderList();
       fillForm(next);
@@ -310,8 +390,12 @@
   document.getElementById("shot-file").addEventListener("change", async (event) => {
     const files = Array.from(event.target.files || []);
     draftShots = collectShots();
-    for (const file of files) {
-      draftShots.push(await readFileAsDataUrl(file));
+    try {
+      for (const file of files) {
+        draftShots.push(await processImageFile(file));
+      }
+    } catch (error) {
+      setStatus(error.message || "Ekran görüntüsü yüklenemedi.");
     }
     event.target.value = "";
     renderShots();
@@ -321,7 +405,11 @@
   document.getElementById("icon-file").addEventListener("change", async (event) => {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
-    draftIcon = await readFileAsDataUrl(file);
+    try {
+      draftIcon = await processImageFile(file);
+    } catch (error) {
+      setStatus(error.message || "İkon yüklenemedi.");
+    }
     event.target.value = "";
     renderIcon();
     refreshPreview();
