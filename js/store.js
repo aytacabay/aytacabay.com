@@ -123,17 +123,24 @@
     }
   }
 
-  async function parsePatchError(response) {
-    const data = await response.json().catch(() => ({}));
+  async function readResponseBody(response) {
+    try {
+      return await response.json();
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function formatApiError(response, data, fallback) {
+    const parts = [];
+    if (response && response.status) parts.push("HTTP " + response.status);
+    if (data && data.code) parts.push(String(data.code));
     const message =
-      data.message ||
-      data.error ||
-      data.details ||
-      data.hint ||
-      data.error_description ||
-      data.msg;
-    if (message) return String(message);
-    return "Yayın kaydı yazılamadı (" + response.status + ").";
+      (data && (data.message || data.error || data.msg || data.error_description || data.details)) || "";
+    if (message) parts.push(String(message));
+    if (data && data.hint) parts.push(String(data.hint));
+    const summary = parts.filter(Boolean).join(" · ");
+    return summary || fallback + (response && response.status ? " (" + response.status + ")" : "");
   }
 
   function clearDraft() {
@@ -197,13 +204,28 @@
     return data;
   }
 
-  async function signIn(email, password) {
-    const data = await authRequest("/auth/v1/token?grant_type=password", { email, password });
-    const session = {
+  function sessionFromAuth(data, emailFallback) {
+    return {
       access_token: data.access_token,
       refresh_token: data.refresh_token,
-      email: (data.user && data.user.email) || email,
+      email: (data.user && data.user.email) || emailFallback || "",
     };
+  }
+
+  async function refreshSession() {
+    const session = readSession();
+    if (!session || !session.refresh_token) return null;
+    const data = await authRequest("/auth/v1/token?grant_type=refresh_token", {
+      refresh_token: session.refresh_token,
+    });
+    const next = sessionFromAuth(data, session.email);
+    writeSession(next);
+    return next;
+  }
+
+  async function signIn(email, password) {
+    const data = await authRequest("/auth/v1/token?grant_type=password", { email, password });
+    const session = sessionFromAuth(data, email);
     writeSession(session);
     return session;
   }
@@ -211,11 +233,7 @@
   async function signUp(email, password) {
     const data = await authRequest("/auth/v1/signup", { email, password });
     if (data.access_token) {
-      const session = {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-        email: (data.user && data.user.email) || email,
-      };
+      const session = sessionFromAuth(data, email);
       writeSession(session);
       return session;
     }
@@ -255,13 +273,8 @@
     }
   }
 
-  async function savePublished(apps) {
-    const session = readSession();
-    if (!session || !session.access_token) {
-      throw new Error("Kaydetmek için yönetici girişi gerekli.");
-    }
-    const catalog = normalizeCatalog(apps);
-    const response = await fetch(supabaseUrl() + "/rest/v1/site_catalog?id=eq.1", {
+  async function patchCatalog(session, catalog) {
+    return fetch(supabaseUrl() + "/rest/v1/site_catalog?id=eq.1", {
       method: "PATCH",
       headers: {
         ...authHeaders(session),
@@ -273,12 +286,39 @@
         updated_at: new Date().toISOString(),
       }),
     });
-    if (!response.ok) {
-      throw new Error(await parsePatchError(response));
+  }
+
+  async function savePublished(apps) {
+    let session = readSession();
+    if (!session || !session.access_token) {
+      throw new Error("Kaydetmek için yönetici girişi gerekli.");
     }
-    const rows = await response.json();
-    if (!Array.isArray(rows) || !rows.length) {
-      throw new Error("Bu hesap siteyi güncelleyemez.");
+    const catalog = normalizeCatalog(apps);
+    let response = await patchCatalog(session, catalog);
+    if (response.status === 401) {
+      const renewed = await refreshSession().catch(() => null);
+      if (renewed && renewed.access_token) {
+        session = renewed;
+        response = await patchCatalog(session, catalog);
+      }
+    }
+    const data = await readResponseBody(response);
+    if (!response.ok) {
+      throw new Error(formatApiError(response, data, "Yayın kaydı yazılamadı"));
+    }
+    const rows = Array.isArray(data) ? data : [];
+    if (!rows.length) {
+      throw new Error(
+        formatApiError(
+          { status: 403 },
+          {
+            code: "RLS",
+            message:
+              "Bu hesap siteyi güncelleyemez. Oturumdaki e-posta (yalnızca izinli yönetici hesapları) güncelleme yapabilir.",
+          },
+          "Bu hesap siteyi güncelleyemez"
+        )
+      );
     }
     syncDraftAfterPublish(catalog);
     return catalog;
