@@ -12,7 +12,7 @@ Aytaç Abay için ücretsiz, statik bir uygulama vitrini. GitHub Pages üzerinde
   - `kosullar.html?id=uygulama-adi`
 - Yönetim paneli: `admin.html`
 
-Yönetim panelinde ad, kısa açıklama, hakkında metni, mağaza/indirme bağlantıları, ekran görüntüsü yükleme, gizlilik politikası ve kullanım koşulları eklenip düzenlenebilir. Kayıttan sonra mağaza için sayfa adresleri panelde görünür.
+Yönetim panelinde ad, kısa açıklama, hakkında metni, ikon, mağaza/indirme bağlantıları, ekran görüntüsü yükleme, gizlilik politikası ve kullanım koşulları eklenip düzenlenebilir. Uygulama silinebilir, vitrin sırası değiştirilebilir, taslak veya yayında olarak işaretlenebilir ve kaydetmeden genel sayfa önizlenebilir. Kayıttan sonra mağaza için sayfa adresleri panelde görünür. Vitrinde yalnızca yayında olan uygulamalar görünür.
 
 ## Yerel çalıştırma
 

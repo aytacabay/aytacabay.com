@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/styles.css" />
@@ -22,6 +22,7 @@
         </div>
         <div class="admin-top-actions">
           <a class="btn btn-ghost" href="index.html">Siteyi aç</a>
+          <a class="btn btn-ghost" href="index.html?onizleme=1">Taslak önizleme</a>
           <button type="button" class="btn btn-ghost" id="import-btn">İçe aktar</button>
           <button type="button" class="btn btn-primary" id="export-btn">apps.json dışa aktar</button>
           <input type="file" id="import-file" accept="application/json,.json" hidden />
@@ -29,9 +30,8 @@
       </header>
 
       <p class="admin-note">
-        Bu panel ücretsiz statik sitede çalışır. Kaydettiğiniz değişiklikler yalnızca bu tarayıcıda
-        görünür. Ziyaretçilerin görmesi için dışa aktardığınız <code>apps.json</code> dosyasını
-        depodaki <code>data/apps.json</code> ile değiştirip yayımlamanız gerekir.
+        Taslaklar yalnızca bu tarayıcıda durur. Yayındaki site, dışa aktarılan <code>apps.json</code>
+        dosyası depoya konunca güncellenir. Vitrinde yalnızca “Yayında” işaretli uygulamalar görünür.
       </p>
 
       <div class="admin-layout">
@@ -59,6 +59,26 @@
               Kısa açıklama
               <input id="field-short" name="shortDescription" maxlength="180" />
             </label>
+            <label>
+              Durum
+              <select id="field-published">
+                <option value="draft">Taslak</option>
+                <option value="published">Yayında</option>
+              </select>
+            </label>
+
+            <fieldset>
+              <legend>Uygulama ikonu</legend>
+              <div id="icon-preview" class="icon-row" hidden>
+                <img id="icon-image" alt="Uygulama ikonu" />
+                <p class="muted">Yüklenen ikon</p>
+                <button type="button" class="btn btn-ghost" id="remove-icon-btn">Kaldır</button>
+              </div>
+              <label class="file-upload">
+                İkon yükle
+                <input type="file" id="icon-file" accept="image/*" />
+              </label>
+            </fieldset>
 
             <fieldset>
               <legend>Hakkında</legend>
@@ -81,10 +101,6 @@
                 Ekran görüntüsü yükle
                 <input type="file" id="shot-file" accept="image/*" multiple />
               </label>
-              <div class="row">
-                <input id="shot-url" type="url" placeholder="İsteğe bağlı: görsel adresi" />
-                <button type="button" class="btn btn-ghost" id="add-shot-url-btn">Adres ekle</button>
-              </div>
             </fieldset>
 
             <fieldset>
@@ -105,7 +121,6 @@
 
             <fieldset id="store-urls" hidden>
               <legend>Mağaza için sayfa adresleri</legend>
-              <p class="muted">Bu adresleri App Store veya Google Play kaydına yapıştırabilirsiniz.</p>
               <label>
                 Uygulama sayfası
                 <input id="url-app" readonly />
@@ -122,11 +137,22 @@
 
             <div class="row">
               <button type="submit" class="btn btn-primary">Kaydet</button>
+              <button type="button" class="btn btn-ghost" id="preview-btn">Kaydetmeden önizle</button>
               <button type="button" class="btn btn-danger" id="delete-btn">Sil</button>
             </div>
             <p id="form-status" class="form-status" role="status"></p>
           </form>
         </section>
+
+        <aside class="preview-pane">
+          <div class="preview-toolbar">
+            <h2>Önizleme</h2>
+          </div>
+          <p class="muted">Formdaki güncel hali kaydetmeden görün.</p>
+          <div class="preview-frame">
+            <iframe id="preview-frame" title="Uygulama önizlemesi"></iframe>
+          </div>
+        </aside>
       </div>
     </div>
     <script src="js/store.js"></script>

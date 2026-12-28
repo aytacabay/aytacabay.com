@@ -1,5 +1,6 @@
 (function (global) {
   const STORAGE_KEY = "aytacabay.apps.draft";
+  const PREVIEW_KEY = "aytacabay.apps.preview";
   const DATA_URL = "data/apps.json";
 
   function slugify(value) {
@@ -41,17 +42,20 @@
     const screenshots = Array.isArray(raw.screenshots)
       ? raw.screenshots.map((src) => String(src || "").trim()).filter(Boolean)
       : [];
+    const about = String(raw.about || raw.detailedDescription || "").trim();
 
     return {
       id: raw.id && String(raw.id).trim() ? String(raw.id).trim() : uniqueId(name, apps, currentId),
       name,
       shortDescription: String(raw.shortDescription || "").trim(),
-      about: String(raw.about || raw.detailedDescription || "").trim(),
-      detailedDescription: String(raw.about || raw.detailedDescription || "").trim(),
+      about,
+      detailedDescription: about,
+      icon: String(raw.icon || "").trim(),
       links,
       screenshots,
       privacyPolicy: String(raw.privacyPolicy || "").trim(),
       termsOfUse: String(raw.termsOfUse || "").trim(),
+      published: raw.published === false ? false : true,
     };
   }
 
@@ -69,14 +73,18 @@
     return apps;
   }
 
-  function readDraft() {
+  function readJson(storage, key) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = storage.getItem(key);
       if (!raw) return null;
       return normalizeCatalog(JSON.parse(raw));
     } catch (error) {
       return null;
     }
+  }
+
+  function readDraft() {
+    return readJson(localStorage, STORAGE_KEY);
   }
 
   function writeDraft(apps) {
@@ -87,6 +95,20 @@
     localStorage.removeItem(STORAGE_KEY);
   }
 
+  function writePreview(app) {
+    sessionStorage.setItem(PREVIEW_KEY, JSON.stringify(normalizeApp(app, [], app.id)));
+  }
+
+  function readPreview() {
+    try {
+      const raw = sessionStorage.getItem(PREVIEW_KEY);
+      if (!raw) return null;
+      return normalizeApp(JSON.parse(raw), [], null);
+    } catch (error) {
+      return null;
+    }
+  }
+
   async function fetchPublished() {
     const response = await fetch(DATA_URL, { cache: "no-store" });
     if (!response.ok) {
@@ -95,13 +117,18 @@
     return normalizeCatalog(await response.json());
   }
 
-  async function loadApps() {
+  function isPreviewMode() {
+    return new URLSearchParams(location.search).get("onizleme") === "1";
+  }
+
+  async function loadApps(options) {
+    const includeDrafts = Boolean(options && options.includeDrafts) || isPreviewMode();
     const draft = readDraft();
-    if (draft) {
-      return { apps: draft, source: "draft" };
-    }
-    const apps = await fetchPublished();
-    return { apps, source: "published" };
+    const apps = draft || (await fetchPublished());
+    return {
+      apps: includeDrafts ? apps : apps.filter((app) => app.published),
+      source: draft ? "draft" : "published",
+    };
   }
 
   function findApp(apps, id) {
@@ -124,6 +151,7 @@
 
   global.AytaStore = {
     STORAGE_KEY,
+    PREVIEW_KEY,
     slugify,
     uniqueId,
     normalizeApp,
@@ -131,10 +159,13 @@
     readDraft,
     writeDraft,
     clearDraft,
+    writePreview,
+    readPreview,
     fetchPublished,
     loadApps,
     findApp,
     downloadJson,
     pageUrl,
+    isPreviewMode,
   };
 })(window);

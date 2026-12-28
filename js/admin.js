@@ -6,11 +6,13 @@
   const linksList = document.getElementById("links-list");
   const shotsList = document.getElementById("shots-list");
   const statusEl = document.getElementById("form-status");
+  const previewFrame = document.getElementById("preview-frame");
 
   let apps = [];
   let selectedId = null;
   let draftLinks = [];
   let draftShots = [];
+  let draftIcon = "";
 
   function setStatus(message) {
     statusEl.textContent = message || "";
@@ -20,19 +22,57 @@
     AytaStore.writeDraft(apps);
   }
 
+  function escapeAttr(value) {
+    return String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;");
+  }
+
   function renderList() {
     listEl.innerHTML = "";
     emptyEl.hidden = apps.length > 0;
-    apps.forEach((app) => {
+    apps.forEach((app, index) => {
       const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = app.name;
-      if (app.id === selectedId) button.setAttribute("aria-current", "true");
-      button.addEventListener("click", () => selectApp(app.id));
-      item.appendChild(button);
+      item.className = "admin-list-item";
+      const select = document.createElement("button");
+      select.type = "button";
+      select.className = "app-select";
+      select.innerHTML = `${escapeAttr(app.name)}<span class="status-pill ${app.published ? "" : "is-draft"}">${app.published ? "Yayında" : "Taslak"}</span>`;
+      if (app.id === selectedId) select.setAttribute("aria-current", "true");
+      select.addEventListener("click", () => selectApp(app.id));
+
+      const up = document.createElement("button");
+      up.type = "button";
+      up.className = "btn btn-ghost btn-small";
+      up.textContent = "Yukarı";
+      up.disabled = index === 0;
+      up.addEventListener("click", () => moveApp(index, -1));
+
+      const down = document.createElement("button");
+      down.type = "button";
+      down.className = "btn btn-ghost btn-small";
+      down.textContent = "Aşağı";
+      down.disabled = index === apps.length - 1;
+      down.addEventListener("click", () => moveApp(index, 1));
+
+      item.appendChild(select);
+      item.appendChild(up);
+      item.appendChild(down);
       listEl.appendChild(item);
     });
+  }
+
+  function moveApp(index, delta) {
+    const next = index + delta;
+    if (next < 0 || next >= apps.length) return;
+    const copy = apps.slice();
+    const [item] = copy.splice(index, 1);
+    copy.splice(next, 0, item);
+    apps = copy;
+    persist();
+    renderList();
+    setStatus("Vitrin sırası güncellendi.");
   }
 
   function renderLinks() {
@@ -53,24 +93,24 @@
     draftShots.forEach((src, index) => {
       const row = document.createElement("div");
       row.className = "shot-item";
-      const isEmbedded = src.indexOf("data:") === 0;
       row.innerHTML = `
         <img src="${escapeAttr(src)}" alt="Ekran görüntüsü ${index + 1}" />
-        ${
-          isEmbedded
-            ? `<p class="muted">Yüklenen görsel ${index + 1}<input type="hidden" data-shot-src="${index}" value="${escapeAttr(src)}" /></p>`
-            : `<input data-shot-src="${index}" value="${escapeAttr(src)}" />`
-        }
+        <p class="muted">Ekran görüntüsü ${index + 1}<input type="hidden" data-shot-src="${index}" value="${escapeAttr(src)}" /></p>
         <button type="button" class="btn btn-ghost" data-remove-shot="${index}">Kaldır</button>`;
       shotsList.appendChild(row);
     });
   }
 
-  function escapeAttr(value) {
-    return String(value || "")
-      .replace(/&/g, "&amp;")
-      .replace(/"/g, "&quot;")
-      .replace(/</g, "&lt;");
+  function renderIcon() {
+    const box = document.getElementById("icon-preview");
+    const image = document.getElementById("icon-image");
+    if (!draftIcon) {
+      box.hidden = true;
+      image.removeAttribute("src");
+      return;
+    }
+    box.hidden = false;
+    image.src = draftIcon;
   }
 
   function collectLinks() {
@@ -87,22 +127,24 @@
     });
   }
 
-  function fillForm(app) {
-    form.hidden = false;
-    placeholder.hidden = true;
-    document.getElementById("field-id").value = app.id || "";
-    document.getElementById("field-name").value = app.name || "";
-    document.getElementById("field-short").value = app.shortDescription || "";
-    document.getElementById("field-about").value = app.about || app.detailedDescription || "";
-    document.getElementById("field-privacy").value = app.privacyPolicy || "";
-    document.getElementById("field-terms").value = app.termsOfUse || "";
-    draftLinks = (app.links || []).map((link) => ({ ...link }));
-    draftShots = (app.screenshots || []).slice();
-    if (!draftLinks.length) draftLinks.push({ label: "", url: "" });
-    renderLinks();
-    renderShots();
-    renderStoreUrls(app.id);
-    setStatus("");
+  function readFormApp() {
+    const currentId = document.getElementById("field-id").value || null;
+    return AytaStore.normalizeApp(
+      {
+        id: currentId || AytaStore.uniqueId(document.getElementById("field-name").value, apps, null),
+        name: document.getElementById("field-name").value,
+        shortDescription: document.getElementById("field-short").value,
+        about: document.getElementById("field-about").value,
+        icon: draftIcon,
+        links: collectLinks(),
+        screenshots: collectShots(),
+        privacyPolicy: document.getElementById("field-privacy").value,
+        termsOfUse: document.getElementById("field-terms").value,
+        published: document.getElementById("field-published").value === "published",
+      },
+      apps,
+      currentId
+    );
   }
 
   function absolutePageUrl(page, id) {
@@ -121,6 +163,42 @@
     document.getElementById("url-terms").value = absolutePageUrl("kosullar.html", id);
   }
 
+  function refreshPreview() {
+    if (form.hidden) {
+      previewFrame.removeAttribute("src");
+      return;
+    }
+    const app = readFormApp();
+    if (!app.name) {
+      previewFrame.removeAttribute("src");
+      return;
+    }
+    AytaStore.writePreview(app);
+    previewFrame.src = `uygulama.html?id=${encodeURIComponent(app.id)}&onizleme=1&t=${Date.now()}`;
+  }
+
+  function fillForm(app) {
+    form.hidden = false;
+    placeholder.hidden = true;
+    document.getElementById("field-id").value = app.id || "";
+    document.getElementById("field-name").value = app.name || "";
+    document.getElementById("field-short").value = app.shortDescription || "";
+    document.getElementById("field-about").value = app.about || app.detailedDescription || "";
+    document.getElementById("field-privacy").value = app.privacyPolicy || "";
+    document.getElementById("field-terms").value = app.termsOfUse || "";
+    document.getElementById("field-published").value = app.published === false ? "draft" : "published";
+    draftLinks = (app.links || []).map((link) => ({ ...link }));
+    draftShots = (app.screenshots || []).slice();
+    draftIcon = app.icon || "";
+    if (!draftLinks.length) draftLinks.push({ label: "", url: "" });
+    renderLinks();
+    renderShots();
+    renderIcon();
+    renderStoreUrls(app.id);
+    setStatus("");
+    refreshPreview();
+  }
+
   function selectApp(id) {
     selectedId = id;
     const app = apps.find((item) => item.id === id);
@@ -136,11 +214,12 @@
       name: "",
       shortDescription: "",
       about: "",
-      detailedDescription: "",
+      icon: "",
       links: [],
       screenshots: [],
       privacyPolicy: "",
       termsOfUse: "",
+      published: false,
     });
     document.getElementById("field-name").focus();
   }
@@ -159,21 +238,7 @@
     draftLinks = collectLinks();
     draftShots = collectShots();
     const currentId = document.getElementById("field-id").value || null;
-    const next = AytaStore.normalizeApp(
-      {
-        id: currentId || undefined,
-        name: document.getElementById("field-name").value,
-        shortDescription: document.getElementById("field-short").value,
-        about: document.getElementById("field-about").value,
-        detailedDescription: document.getElementById("field-about").value,
-        links: draftLinks,
-        screenshots: draftShots,
-        privacyPolicy: document.getElementById("field-privacy").value,
-        termsOfUse: document.getElementById("field-terms").value,
-      },
-      apps,
-      currentId
-    );
+    const next = readFormApp();
 
     if (!next.name) {
       setStatus("Uygulama adı gerekli.");
@@ -181,7 +246,6 @@
     }
 
     if (!currentId) {
-      next.id = AytaStore.uniqueId(next.name, apps, null);
       apps.push(next);
     } else {
       const index = apps.findIndex((app) => app.id === currentId);
@@ -193,7 +257,13 @@
     selectedId = next.id;
     renderList();
     fillForm(next);
-    setStatus("Kaydedildi. Ziyaretçiler için apps.json dosyasını dışa aktarıp yayımlayın.");
+    setStatus(next.published ? "Kaydedildi ve yayında." : "Taslak olarak kaydedildi.");
+  });
+
+  form.addEventListener("input", () => {
+    draftLinks = collectLinks();
+    draftShots = collectShots();
+    refreshPreview();
   });
 
   document.getElementById("new-app-btn").addEventListener("click", startNew);
@@ -210,6 +280,7 @@
     draftLinks = collectLinks();
     draftLinks.splice(Number(button.getAttribute("data-remove-link")), 1);
     renderLinks();
+    refreshPreview();
   });
 
   shotsList.addEventListener("click", (event) => {
@@ -218,16 +289,7 @@
     draftShots = collectShots();
     draftShots.splice(Number(button.getAttribute("data-remove-shot")), 1);
     renderShots();
-  });
-
-  document.getElementById("add-shot-url-btn").addEventListener("click", () => {
-    const input = document.getElementById("shot-url");
-    const value = input.value.trim();
-    if (!value) return;
-    draftShots = collectShots();
-    draftShots.push(value);
-    input.value = "";
-    renderShots();
+    refreshPreview();
   });
 
   document.getElementById("shot-file").addEventListener("change", async (event) => {
@@ -238,6 +300,32 @@
     }
     event.target.value = "";
     renderShots();
+    refreshPreview();
+  });
+
+  document.getElementById("icon-file").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    draftIcon = await readFileAsDataUrl(file);
+    event.target.value = "";
+    renderIcon();
+    refreshPreview();
+  });
+
+  document.getElementById("remove-icon-btn").addEventListener("click", () => {
+    draftIcon = "";
+    renderIcon();
+    refreshPreview();
+  });
+
+  document.getElementById("preview-btn").addEventListener("click", () => {
+    const app = readFormApp();
+    if (!app.name) {
+      setStatus("Önizlemek için uygulama adı gerekli.");
+      return;
+    }
+    AytaStore.writePreview(app);
+    window.open(`uygulama.html?id=${encodeURIComponent(app.id)}&onizleme=1`, "_blank");
   });
 
   document.getElementById("delete-btn").addEventListener("click", () => {
@@ -245,6 +333,7 @@
     if (!currentId) {
       form.hidden = true;
       placeholder.hidden = false;
+      refreshPreview();
       return;
     }
     apps = apps.filter((app) => app.id !== currentId);
@@ -253,6 +342,8 @@
     form.hidden = true;
     placeholder.hidden = false;
     renderList();
+    refreshPreview();
+    setStatus("Uygulama silindi.");
   });
 
   document.getElementById("export-btn").addEventListener("click", () => {
@@ -268,13 +359,13 @@
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     try {
-      const parsed = JSON.parse(await file.text());
-      apps = AytaStore.normalizeCatalog(parsed);
+      apps = AytaStore.normalizeCatalog(JSON.parse(await file.text()));
       persist();
       selectedId = null;
       form.hidden = true;
       placeholder.hidden = false;
       renderList();
+      refreshPreview();
       setStatus("İçe aktarıldı.");
     } catch (error) {
       setStatus("JSON okunamadı.");
@@ -289,11 +380,12 @@
     form.hidden = true;
     placeholder.hidden = false;
     renderList();
+    refreshPreview();
     setStatus("Yayındaki veri yüklendi.");
   });
 
   async function init() {
-    const loaded = await AytaStore.loadApps();
+    const loaded = await AytaStore.loadApps({ includeDrafts: true });
     apps = loaded.apps;
     renderList();
   }

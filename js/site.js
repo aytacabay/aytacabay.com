@@ -18,9 +18,21 @@
     return new URLSearchParams(location.search).get("id") || "";
   }
 
+  function previewQuery() {
+    return AytaStore.isPreviewMode() ? "&onizleme=1" : "";
+  }
+
+  function iconMarkup(app, extraClass) {
+    if (app.icon) {
+      return `<img class="app-icon ${extraClass || ""}" src="${escapeHtml(app.icon)}" alt="" />`;
+    }
+    return `<span class="app-icon app-icon-fallback ${extraClass || ""}">${escapeHtml((app.name || "?").slice(0, 1))}</span>`;
+  }
+
   function renderEmpty() {
     document.title = "Aytaç Abay";
     document.body.className = "";
+    document.body.setAttribute("data-page", "home");
     root.innerHTML = `<main class="empty-home"><h1>Aytaç Abay</h1></main>`;
   }
 
@@ -39,6 +51,7 @@
 
   function bindShowcase() {
     const showcase = root.querySelector(".showcase");
+    const bar = root.querySelector(".showcase-progress span");
     if (!showcase) return;
 
     const dots = Array.from(root.querySelectorAll(".pager button"));
@@ -49,9 +62,11 @@
 
     function updatePager() {
       const index = currentIndex();
+      const max = Math.max(showcase.scrollWidth - showcase.clientWidth, 1);
       dots.forEach((dot, i) => {
         dot.setAttribute("aria-current", i === index ? "true" : "false");
       });
+      if (bar) bar.style.width = `${(showcase.scrollLeft / max) * 100}%`;
     }
 
     showcase.addEventListener(
@@ -66,15 +81,14 @@
 
     showcase.addEventListener("scroll", updatePager, { passive: true });
 
-    window.addEventListener("keydown", onKey);
-    function onKey(event) {
+    window.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight") {
         showcase.scrollBy({ left: showcase.clientWidth, behavior: "smooth" });
       }
       if (event.key === "ArrowLeft") {
         showcase.scrollBy({ left: -showcase.clientWidth, behavior: "smooth" });
       }
-    }
+    });
 
     dots.forEach((dot, i) => {
       dot.addEventListener("click", () => {
@@ -96,9 +110,9 @@
           ? `<img src="${escapeHtml(shot)}" alt="${escapeHtml(app.name)} ekran görüntüsü" />`
           : `<div class="phone-fallback">${escapeHtml(app.name)}</div>`;
         return `
-          <a class="slide" href="${escapeHtml(AytaStore.pageUrl("uygulama.html", app.id))}">
+          <a class="slide" href="${escapeHtml(AytaStore.pageUrl("uygulama.html", app.id) + previewQuery())}">
             <div class="slide-copy">
-              <p class="slide-index">${String(index + 1).padStart(2, "0")} / ${String(apps.length).padStart(2, "0")}</p>
+              <p class="slide-kicker">${iconMarkup(app)} <span>${String(index + 1).padStart(2, "0")} / ${String(apps.length).padStart(2, "0")}</span></p>
               <h2>${escapeHtml(app.name)}</h2>
               <p>${escapeHtml(app.shortDescription)}</p>
               <span class="slide-cta">Uygulamayı aç</span>
@@ -122,7 +136,8 @@
         <a class="brand-mini" href="index.html">Aytaç Abay</a>
         <div class="pager">${dots}</div>
       </div>
-      <div class="showcase">${slides}</div>`;
+      <div class="showcase">${slides}</div>
+      <div class="showcase-progress"><span></span></div>`;
     bindShowcase();
   }
 
@@ -140,19 +155,25 @@
       )
       .join("");
     const about = app.about || app.detailedDescription || "";
+    const preview = previewQuery();
 
     root.innerHTML = `
       <div class="page">
         <header class="page-bar">
-          <a href="index.html">Aytaç Abay</a>
-          <a href="index.html">Vitrine dön</a>
+          <a href="index.html${AytaStore.isPreviewMode() ? "?onizleme=1" : ""}">Aytaç Abay</a>
+          <a href="index.html${AytaStore.isPreviewMode() ? "?onizleme=1" : ""}">Vitrine dön</a>
         </header>
         <main class="page-main">
-          <h1>${escapeHtml(app.name)}</h1>
-          <nav class="legal-links legal-links-under-title">
-            <a href="${escapeHtml(AytaStore.pageUrl("gizlilik.html", app.id))}">Gizlilik politikası</a>
-            <a href="${escapeHtml(AytaStore.pageUrl("kosullar.html", app.id))}">Kullanım koşulları</a>
-          </nav>
+          <div class="app-hero">
+            ${iconMarkup(app)}
+            <div>
+              <h1>${escapeHtml(app.name)}</h1>
+              <nav class="legal-links">
+                <a href="${escapeHtml(AytaStore.pageUrl("gizlilik.html", app.id) + preview)}">Gizlilik politikası</a>
+                <a href="${escapeHtml(AytaStore.pageUrl("kosullar.html", app.id) + preview)}">Kullanım koşulları</a>
+              </nav>
+            </div>
+          </div>
           <p class="lead">${escapeHtml(app.shortDescription)}</p>
           <div class="link-row">${links}</div>
           ${shots ? `<div class="gallery">${shots}</div>` : ""}
@@ -171,9 +192,9 @@
       <div class="page">
         <header class="page-bar">
           <a href="index.html">Aytaç Abay</a>
-          <a href="${escapeHtml(AytaStore.pageUrl("uygulama.html", app.id))}">${escapeHtml(app.name)}</a>
+          <a href="${escapeHtml(AytaStore.pageUrl("uygulama.html", app.id) + previewQuery())}">${escapeHtml(app.name)}</a>
         </header>
-        <main class="page-main">
+        <main class="page-main legal-page">
           <p class="eyebrow">${escapeHtml(app.name)}</p>
           <h1>${title}</h1>
           <div class="prose">${text ? nl2p(text) : "Bu metin henüz eklenmedi."}</div>
@@ -181,28 +202,19 @@
       </div>`;
   }
 
-  function redirectLegacyHash() {
-    const hash = (location.hash || "").replace(/^#/, "");
-    const parts = hash.split("/").filter(Boolean);
-    if (parts[0] !== "uygulama" || !parts[1]) return false;
-    const id = decodeURIComponent(parts[1]);
-    if (parts[2] === "gizlilik") {
-      location.replace(AytaStore.pageUrl("gizlilik.html", id));
-      return true;
+  async function resolveApps() {
+    const loaded = await AytaStore.loadApps({ includeDrafts: AytaStore.isPreviewMode() });
+    const preview = AytaStore.isPreviewMode() ? AytaStore.readPreview() : null;
+    if (page !== "home" && preview && preview.name && preview.id === queryId()) {
+      const others = loaded.apps.filter((app) => app.id !== preview.id);
+      return [preview].concat(others);
     }
-    if (parts[2] === "kosullar") {
-      location.replace(AytaStore.pageUrl("kosullar.html", id));
-      return true;
-    }
-    location.replace(AytaStore.pageUrl("uygulama.html", id));
-    return true;
+    return loaded.apps;
   }
 
   async function render() {
     try {
-      if (page === "home" && redirectLegacyHash()) return;
-
-      const { apps } = await AytaStore.loadApps();
+      const apps = await resolveApps();
 
       if (page === "home") {
         if (!apps.length) renderEmpty();
