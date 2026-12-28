@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yönetici girişi · Aytaç Abay</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body class="login-body">
+    <main class="login-page">
+      <header class="login-brand">
+        <p class="eyebrow">Aytaç Abay</p>
+        <h1>Yönetici girişi</h1>
+        <p class="muted">Vitrini güncellemek için site hesabınızla oturum açın.</p>
+      </header>
+
+      <section class="auth-gate login-card">
+        <label>
+          E-posta
+          <input id="auth-email" type="email" name="email" autocomplete="username" required />
+        </label>
+        <label>
+          Şifre
+          <input id="auth-password" type="password" name="password" autocomplete="current-password" required />
+        </label>
+        <div class="row">
+          <button type="button" class="btn btn-primary" id="auth-login-btn">Giriş yap</button>
+          <button type="button" class="btn btn-ghost" id="auth-signup-btn">İlk hesabı oluştur</button>
+        </div>
+        <p id="auth-status" class="form-status" role="status"></p>
+      </section>
+
+      <p class="login-foot muted">
+        <a href="index.html">← Ana sayfaya dön</a>
+      </p>
+    </main>
+    <script src="js/config.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/login.js"></script>
+  </body>
+</html>

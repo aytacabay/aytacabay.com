@@ -23,6 +23,7 @@
         <div class="admin-top-actions">
           <span id="auth-email-label" class="muted"></span>
           <button type="button" class="btn btn-ghost" id="auth-logout-btn">Çıkış</button>
+          <a class="btn btn-ghost" href="login.html">Giriş sayfası</a>
           <a class="btn btn-ghost" href="index.html">Siteyi aç</a>
           <a class="btn btn-ghost" href="index.html?onizleme=1">Taslak önizleme</a>
           <button type="button" class="btn btn-ghost" id="import-btn">İçe aktar</button>
@@ -31,25 +32,7 @@
         </div>
       </header>
 
-      <section id="auth-gate" class="auth-gate">
-        <h2>Yönetici girişi</h2>
-        <p class="muted">Kayıtlar ziyaretçilere açılsın diye site hesabınıza giriş yapın.</p>
-        <label>
-          E-posta
-          <input id="auth-email" type="email" autocomplete="username" />
-        </label>
-        <label>
-          Şifre
-          <input id="auth-password" type="password" autocomplete="current-password" />
-        </label>
-        <div class="row">
-          <button type="button" class="btn btn-primary" id="auth-login-btn">Giriş yap</button>
-          <button type="button" class="btn btn-ghost" id="auth-signup-btn">İlk hesabı oluştur</button>
-        </div>
-        <p id="auth-status" class="form-status" role="status"></p>
-      </section>
-
-      <div id="admin-panel" hidden>
+      <div id="admin-panel">
       <p class="admin-note">
         Kaydettiğiniz uygulamalar hemen ziyaretçilere görünür. Vitrinde yalnızca “Yayında” işaretli
         uygulamalar yer alır.

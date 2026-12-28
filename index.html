@@ -15,7 +15,23 @@
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body data-page="home">
-    <div id="app" class="site" aria-live="polite"></div>
+    <noscript>
+      <main class="empty-home">
+        <div class="static-home-copy">
+          <h1>Aytaç Abay</h1>
+          <p class="muted site-https-note">
+            Tarayıcıda site açılmıyorsa adres çubuğuna <strong>http://aytacabay.com</strong> yazın.
+            Özel alan adı sertifikası GitHub tarafından hazırlanana kadar
+            <strong>Enforce HTTPS</strong> kapalı kalmalıdır.
+          </p>
+        </div>
+      </main>
+    </noscript>
+    <div id="app" class="site" aria-live="polite">
+      <main class="empty-home" id="static-home-fallback" aria-hidden="true">
+        <h1>Aytaç Abay</h1>
+      </main>
+    </div>
     <script src="js/config.js"></script>
     <script src="js/store.js"></script>
     <script src="js/site.js"></script>

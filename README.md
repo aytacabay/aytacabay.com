@@ -10,7 +10,7 @@ Aytaç Abay için ücretsiz, statik bir uygulama vitrini. GitHub Pages üzerinde
 - Her uygulamanın kendi gizlilik politikası ve kullanım koşulları sayfası vardır. Bu sayfalar mağaza kaydına yapıştırılabilecek sabit adreslerdir:
   - `gizlilik.html?id=uygulama-adi`
   - `kosullar.html?id=uygulama-adi`
-- Yönetim paneli: `admin.html`
+- Yönetim paneli: `admin.html` (oturum için önce `login.html`)
 
 Yönetim panelinde ad, kısa açıklama, hakkında metni, ikon, mağaza/indirme bağlantıları, ekran görüntüsü yükleme, gizlilik politikası ve kullanım koşulları eklenip düzenlenebilir. Uygulama silinebilir, vitrin sırası değiştirilebilir, taslak veya yayında olarak işaretlenebilir ve kaydetmeden genel sayfa önizlenebilir. Kayıttan sonra mağaza için sayfa adresleri panelde görünür. Vitrinde yalnızca yayında olan uygulamalar görünür.
 
@@ -23,6 +23,7 @@ python3 -m http.server 8080
 Sonra tarayıcıda:
 
 - Site: http://localhost:8080/
+- Giriş: http://localhost:8080/login.html
 - Yönetim: http://localhost:8080/admin.html
 
 ## Veri nasıl saklanır
@@ -37,4 +38,16 @@ Ekran görüntüleri dosya olarak yüklendiyse kayıt içinde gömülü durur. �
 
 ## GitHub Pages
 
-Depo kökünden yayınlanacak şekilde düz HTML/CSS/JS kullanıldı. `.nojekyll` dosyası Jekyll işlemesini kapatır. Özel alan adı ve GoDaddy ayarı bu aşamada yapılmadı.
+Depo kökünden yayınlanacak şekilde düz HTML/CSS/JS kullanıldı. `.nojekyll` dosyası Jekyll işlemesini kapatır. Kökte `CNAME` dosyası `aytacabay.com` içerir; DNS GitHub Pages IP’lerine yönlendirilmelidir.
+
+### HTTPS ve boş sayfa sorunu
+
+Tarayıcılar çoğu zaman `https://aytacabay.com` dener. GitHub henüz bu alan adı için sertifika vermediyse sunucu `*.github.io` sertifikasıyla yanıt verir; bağlantı uyarısı veya boş sayfa görülebilir. **HTTP** (`http://aytacabay.com`) aynı siteyi doğru şekilde sunar.
+
+Depoda **upgrade-insecure-requests** veya HTTP’yi HTTPS’e zorlayan meta/JS yoktur. Yönlendirme GitHub Pages ayarından gelir:
+
+1. Depo → **Settings** → **Pages** → **Custom domain** = `aytacabay.com`
+2. **Enforce HTTPS** kutusu, GitHub “Your site is live at …” ve özel alan sertifikası hazır olana kadar **kapalı** kalmalıdır (`https_enforced: false`).
+3. Sertifika hazır olduktan sonra **Enforce HTTPS** açılabilir.
+
+Canlı kontrol: `curl -sI http://aytacabay.com` → `200`; `curl -sI https://aytacabay.com` sertifika uyumsuzluğu verebilir. API: `gh api repos/aytacabay/aytacabay.com/pages` içindeki `https_enforced` alanı.
