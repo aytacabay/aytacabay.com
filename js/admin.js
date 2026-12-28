@@ -18,8 +18,8 @@
     statusEl.textContent = message || "";
   }
 
-  function persist() {
-    AytaStore.writeDraft(apps);
+  async function persist() {
+    apps = await AytaStore.savePublished(apps);
   }
 
   function escapeAttr(value) {
@@ -63,16 +63,20 @@
     });
   }
 
-  function moveApp(index, delta) {
+  async function moveApp(index, delta) {
     const next = index + delta;
     if (next < 0 || next >= apps.length) return;
     const copy = apps.slice();
     const [item] = copy.splice(index, 1);
     copy.splice(next, 0, item);
     apps = copy;
-    persist();
-    renderList();
-    setStatus("Vitrin sırası güncellendi.");
+    try {
+      await persist();
+      renderList();
+      setStatus("Vitrin sırası güncellendi.");
+    } catch (error) {
+      setStatus(error.message || "Sıra kaydedilemedi.");
+    }
   }
 
   function renderLinks() {
@@ -233,7 +237,7 @@
     });
   }
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     draftLinks = collectLinks();
     draftShots = collectShots();
@@ -253,11 +257,15 @@
       else apps.push(next);
     }
 
-    persist();
-    selectedId = next.id;
-    renderList();
-    fillForm(next);
-    setStatus(next.published ? "Kaydedildi ve yayında." : "Taslak olarak kaydedildi.");
+    try {
+      await persist();
+      selectedId = next.id;
+      renderList();
+      fillForm(next);
+      setStatus(next.published ? "Kaydedildi ve yayında." : "Taslak olarak kaydedildi.");
+    } catch (error) {
+      setStatus(error.message || "Kayıt yazılamadı.");
+    }
   });
 
   form.addEventListener("input", () => {
@@ -328,7 +336,7 @@
     window.open(`uygulama.html?id=${encodeURIComponent(app.id)}&onizleme=1`, "_blank");
   });
 
-  document.getElementById("delete-btn").addEventListener("click", () => {
+  document.getElementById("delete-btn").addEventListener("click", async () => {
     const currentId = document.getElementById("field-id").value;
     if (!currentId) {
       form.hidden = true;
@@ -337,13 +345,17 @@
       return;
     }
     apps = apps.filter((app) => app.id !== currentId);
-    persist();
-    selectedId = null;
-    form.hidden = true;
-    placeholder.hidden = false;
-    renderList();
-    refreshPreview();
-    setStatus("Uygulama silindi.");
+    try {
+      await persist();
+      selectedId = null;
+      form.hidden = true;
+      placeholder.hidden = false;
+      renderList();
+      refreshPreview();
+      setStatus("Uygulama silindi.");
+    } catch (error) {
+      setStatus(error.message || "Silinemedi.");
+    }
   });
 
   document.getElementById("export-btn").addEventListener("click", () => {
@@ -360,7 +372,7 @@
     if (!file) return;
     try {
       apps = AytaStore.normalizeCatalog(JSON.parse(await file.text()));
-      persist();
+      await persist();
       selectedId = null;
       form.hidden = true;
       placeholder.hidden = false;
@@ -384,15 +396,66 @@
     setStatus("Yayındaki veri yüklendi.");
   });
 
-  async function init() {
-    const loaded = await AytaStore.loadApps({ includeDrafts: true });
+  function setAuthState() {
+    const session = AytaStore.currentSession();
+    const gate = document.getElementById("auth-gate");
+    const panel = document.getElementById("admin-panel");
+    const emailLabel = document.getElementById("auth-email-label");
+    if (session && session.access_token) {
+      gate.hidden = true;
+      panel.hidden = false;
+      emailLabel.textContent = session.email || "";
+    } else {
+      gate.hidden = false;
+      panel.hidden = true;
+      emailLabel.textContent = "";
+    }
+  }
+
+  async function handleAuth(mode) {
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value;
+    const authStatus = document.getElementById("auth-status");
+    if (!email || !password) {
+      authStatus.textContent = "E-posta ve şifre gerekli.";
+      return;
+    }
+    try {
+      if (mode === "signup") await AytaStore.signUp(email, password);
+      else await AytaStore.signIn(email, password);
+      authStatus.textContent = "";
+      setAuthState();
+      await initCatalog();
+    } catch (error) {
+      authStatus.textContent = error.message || "Giriş yapılamadı.";
+    }
+  }
+
+  async function initCatalog() {
+    const loaded = await AytaStore.loadApps({ includeDrafts: false });
     apps = loaded.apps;
     renderList();
   }
 
-  init().catch(() => {
+  document.getElementById("auth-login-btn").addEventListener("click", () => handleAuth("login"));
+  document.getElementById("auth-signup-btn").addEventListener("click", () => handleAuth("signup"));
+  document.getElementById("auth-logout-btn").addEventListener("click", () => {
+    AytaStore.signOut();
+    AytaStore.clearDraft();
     apps = [];
+    selectedId = null;
+    form.hidden = true;
+    placeholder.hidden = false;
     renderList();
-    setStatus("Yayındaki veri okunamadı. Yerel taslakla devam edebilirsiniz.");
+    setAuthState();
   });
+
+  setAuthState();
+  if (AytaStore.currentSession()) {
+    initCatalog().catch(() => {
+      apps = [];
+      renderList();
+      setStatus("Yayındaki veri okunamadı.");
+    });
+  }
 })();

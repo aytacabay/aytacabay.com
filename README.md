@@ -27,24 +27,13 @@ Sonra tarayıcıda:
 
 ## Veri nasıl saklanır
 
-GitHub Pages statik dosya sunar. Ziyaretçinin tarayıcısından gelen kayıtları diske yazamaz. Bu yüzden ücretli bir sunucu veya veritabanı kullanılmadı.
+Yayındaki kaynak ücretsiz Supabase projesindeki `site_catalog` tablosudur. Ziyaretçiler bu kaydı okur. Yönetim paneli kaydettiğinde aynı kayıt güncellenir, böylece yeni uygulamalar herkese görünür.
 
-Yayındaki kaynak `data/apps.json` dosyasıdır. Depo şu an boş bir liste ile gelir: `[]`. Bu yüzden ilk açılışta ana sayfada uygulama görünmez.
+Yönetim paneline `aytac.abay@outlook.com` veya `aytacabay0@gmail.com` ile giriş yapılır. İlk seferde **İlk hesabı oluştur** kullanılır. Başka hesaplar siteyi değiştiremez.
 
-Yönetim paneli değişiklikleri tarayıcının `localStorage` alanına yazar. Bu taslak:
+`data/apps.json` yedek kaynaktır. Supabase okunamazsa site bu dosyayı kullanır. Depo şu an boş bir liste ile gelir: `[]`.
 
-- yalnızca aynı tarayıcıda ve aynı cihazda görünür
-- başka ziyaretçilere gitmez
-- tarayıcı verisi silinince kaybolur
-
-Ziyaretçilerin yeni uygulamaları görmesi için:
-
-1. Yönetim panelinde uygulamaları kaydedin.
-2. **apps.json dışa aktar** ile dosyayı indirin.
-3. İndirilen dosyayı depodaki `data/apps.json` ile değiştirin.
-4. Değişikliği GitHub’a gönderin. Pages yeniden yayınlayınca herkes görür.
-
-Ekran görüntüleri dosya olarak yüklendiyse JSON içinde gömülü durur. İsterseniz görselleri `assets/` altına koyup JSON’da yol olarak da yazabilirsiniz.
+Ekran görüntüleri dosya olarak yüklendiyse kayıt içinde gömülü durur. İsterseniz görselleri `assets/` altına koyup yol olarak da yazabilirsiniz.
 
 ## GitHub Pages
 
