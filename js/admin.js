@@ -1,10 +1,12 @@
 (function () {
   const LOGIN_URL = "login.html?return=admin.html";
 
-  if (!AytaStore.currentSession()) {
-    location.replace(LOGIN_URL);
-    return;
-  }
+  const el = (id) => document.getElementById(id);
+  const panel = document.querySelector(".admin-shell");
+  const loader = document.querySelector(".loader");
+  const previewDialog = el("preview-dialog");
+  let busy = false;
+  let dirty = false;
 
   const listEl = document.getElementById("app-list");
   const emptyEl = document.getElementById("empty-list");
@@ -23,10 +25,36 @@
 
   function setStatus(message) {
     statusEl.textContent = message || "";
+    if (message && statusEl.getBoundingClientRect().top > innerHeight) {
+      statusEl.scrollIntoView({ block: "nearest" });
+    }
   }
 
-  async function persist() {
-    apps = await AytaStore.savePublished(apps);
+  function lock(value) {
+    busy = value;
+    form.inert = value;
+    placeholder.inert = value;
+    document.querySelector(".admin-list-panel").inert = value;
+    el("auth-logout-btn").disabled = value;
+  }
+
+  async function persist(nextApps, done) {
+    if (busy) return;
+    lock(true);
+    setStatus("Kaydediliyor…");
+    try {
+      apps = await AytaStore.savePublished(nextApps);
+      done();
+      renderList();
+    } catch (error) {
+      setStatus(error.message || "Kaydedilemedi.");
+    } finally {
+      lock(false);
+    }
+  }
+
+  function canDiscard() {
+    return !busy && (!dirty || confirm("Kaydedilmemiş değişikliklerden vazgeçilsin mi?"));
   }
 
   function escapeAttr(value) {
@@ -45,21 +73,23 @@
       const select = document.createElement("button");
       select.type = "button";
       select.className = "app-select";
-      select.innerHTML = `${escapeAttr(app.name)}<span class="status-pill ${app.published ? "" : "is-draft"}">${app.published ? "Yayında" : "Taslak"}</span>`;
+      select.innerHTML = `<strong>${escapeAttr(app.name)}</strong><span class="status-pill ${app.published ? "" : "is-draft"}">${app.published ? "Yayında" : "Taslak"}</span>`;
       if (app.id === selectedId) select.setAttribute("aria-current", "true");
       select.addEventListener("click", () => selectApp(app.id));
 
       const up = document.createElement("button");
       up.type = "button";
       up.className = "btn btn-ghost btn-small";
-      up.textContent = "Yukarı";
+      up.textContent = "↑";
+      up.title = "Yukarı taşı";
       up.disabled = index === 0;
       up.addEventListener("click", () => moveApp(index, -1));
 
       const down = document.createElement("button");
       down.type = "button";
       down.className = "btn btn-ghost btn-small";
-      down.textContent = "Aşağı";
+      down.textContent = "↓";
+      down.title = "Aşağı taşı";
       down.disabled = index === apps.length - 1;
       down.addEventListener("click", () => moveApp(index, 1));
 
@@ -76,14 +106,7 @@
     const copy = apps.slice();
     const [item] = copy.splice(index, 1);
     copy.splice(next, 0, item);
-    apps = copy;
-    try {
-      await persist();
-      renderList();
-      setStatus("Vitrin sırası güncellendi.");
-    } catch (error) {
-      setStatus(error.message || "Sıra kaydedilemedi.");
-    }
+    await persist(copy, () => setStatus("Vitrin sırası güncellendi."));
   }
 
   function renderLinks() {
@@ -92,8 +115,8 @@
       const row = document.createElement("div");
       row.className = "link-item";
       row.innerHTML = `
-        <input data-link-label="${index}" placeholder="Etiket, örn. App Store" value="${escapeAttr(link.label)}" />
-        <input data-link-url="${index}" placeholder="https://" value="${escapeAttr(link.url)}" />
+        <input aria-label="Bağlantı adı" data-link-label="${index}" placeholder="Etiket, örn. App Store" value="${escapeAttr(link.label)}" />
+        <input type="url" aria-label="Bağlantı adresi" data-link-url="${index}" placeholder="https://" value="${escapeAttr(link.url)}" />
         <button type="button" class="btn btn-ghost" data-remove-link="${index}">Kaldır</button>`;
       linksList.appendChild(row);
     });
@@ -105,23 +128,28 @@
       const row = document.createElement("div");
       row.className = "shot-item";
       row.innerHTML = `
-        <img src="${escapeAttr(src)}" alt="Ekran görüntüsü ${index + 1}" />
-        <p class="muted">Ekran görüntüsü ${index + 1}<input type="hidden" data-shot-src="${index}" value="${escapeAttr(src)}" /></p>
-        <button type="button" class="btn btn-ghost" data-remove-shot="${index}">Kaldır</button>`;
+        <img alt="Ekran görüntüsü ${index + 1}" loading="lazy" />
+        <div class="row">
+          <button type="button" class="btn" aria-label="Öne taşı" data-index="${index}" data-action="-1" ${index === 0 ? "disabled" : ""}>←</button>
+          <button type="button" class="btn" aria-label="Arkaya taşı" data-index="${index}" data-action="1" ${index === draftShots.length - 1 ? "disabled" : ""}>→</button>
+          <button type="button" class="btn" aria-label="Görseli kaldır" data-index="${index}" data-action="remove">×</button>
+        </div>`;
+      row.querySelector("img").src = src;
       shotsList.appendChild(row);
     });
   }
 
+  function setImage(id, src) {
+    const image = el(id);
+    image.hidden = !src;
+    if (!src) image.removeAttribute("src");
+    else if (image.getAttribute("src") !== src) image.src = src;
+  }
+
   function renderIcon() {
-    const box = document.getElementById("icon-preview");
-    const image = document.getElementById("icon-image");
-    if (!draftIcon) {
-      box.hidden = true;
-      image.removeAttribute("src");
-      return;
-    }
-    box.hidden = false;
-    image.src = draftIcon;
+    setImage("icon-image", draftIcon);
+    el("icon-plus").hidden = !!draftIcon;
+    el("remove-icon-btn").hidden = !draftIcon;
   }
 
   function collectLinks() {
@@ -129,13 +157,6 @@
       label: (linksList.querySelector(`[data-link-label="${index}"]`) || {}).value || "",
       url: (linksList.querySelector(`[data-link-url="${index}"]`) || {}).value || "",
     }));
-  }
-
-  function collectShots() {
-    return draftShots.map((_, index) => {
-      const input = shotsList.querySelector(`[data-shot-src="${index}"]`);
-      return input ? input.value : draftShots[index];
-    });
   }
 
   function readFormApp() {
@@ -148,7 +169,7 @@
         about: document.getElementById("field-about").value,
         icon: draftIcon,
         links: collectLinks(),
-        screenshots: collectShots(),
+        screenshots: draftShots,
         privacyPolicy: document.getElementById("field-privacy").value,
         termsOfUse: document.getElementById("field-terms").value,
         published: document.getElementById("field-published").value === "published",
@@ -175,22 +196,45 @@
   }
 
   function refreshPreview() {
-    if (form.hidden) {
-      previewFrame.removeAttribute("src");
-      return;
-    }
-    const app = readFormApp();
-    if (!app.name) {
-      previewFrame.removeAttribute("src");
-      return;
-    }
-    AytaStore.writePreview(app);
-    previewFrame.src = `uygulama.html?id=${encodeURIComponent(app.id)}&onizleme=1&t=${Date.now()}`;
+    const description = el("field-short").value;
+    el("counter").textContent = description.length + " / 180";
+    el("sample-name").textContent = el("field-name").value || "Uygulama adı";
+    el("sample-short").textContent = description;
+    el("save-btn").textContent = el("field-published").value === "draft" ? "Taslağı kaydet" : "Yayımla";
+  }
+
+  function updateMedia() {
+    renderIcon();
+    renderShots();
+    el("optimize-media").hidden = ![draftIcon, ...draftShots].some(isLargeImage);
+    setImage("sample-icon", draftIcon);
+    setImage("sample-shot", draftShots[0]);
+  }
+
+  function showTab(id) {
+    form.querySelectorAll(".section").forEach((section) => { section.hidden = section.id !== id; });
+    form.querySelectorAll("[data-tab]").forEach((tab) => {
+      tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
+    });
+  }
+
+  form.querySelectorAll("[data-tab]").forEach((tab) => {
+    tab.onclick = () => showTab(tab.dataset.tab);
+  });
+
+  function showEditor(visible) {
+    dirty = false;
+    form.hidden = !visible;
+    placeholder.hidden = visible;
+    document.querySelector(".preview-pane").hidden = !visible;
+    if (!visible) selectedId = null;
   }
 
   function fillForm(app) {
-    form.hidden = false;
-    placeholder.hidden = true;
+    showEditor(true);
+    showTab("info");
+    el("editor-title").textContent = app.id ? "Uygulamayı düzenle" : "Yeni uygulama";
+    el("delete-btn").textContent = app.id ? "Sil" : "Vazgeç";
     document.getElementById("field-id").value = app.id || "";
     document.getElementById("field-name").value = app.name || "";
     document.getElementById("field-short").value = app.shortDescription || "";
@@ -203,21 +247,23 @@
     draftIcon = app.icon || "";
     if (!draftLinks.length) draftLinks.push({ label: "", url: "" });
     renderLinks();
-    renderShots();
-    renderIcon();
+    updateMedia();
     renderStoreUrls(app.id);
     setStatus("");
     refreshPreview();
   }
 
   function selectApp(id) {
+    if (!canDiscard()) return;
     selectedId = id;
     const app = apps.find((item) => item.id === id);
     renderList();
     if (app) fillForm(app);
+    el("editor").scrollIntoView({block: "start"});
   }
 
   function startNew() {
+    if (!canDiscard()) return;
     selectedId = null;
     renderList();
     fillForm({
@@ -232,7 +278,8 @@
       termsOfUse: "",
       published: false,
     });
-    document.getElementById("field-name").focus();
+    el("editor").scrollIntoView({block: "start"});
+    el("field-name").focus({preventScroll: true});
   }
 
   function readFileAsDataUrl(file) {
@@ -244,186 +291,263 @@
     });
   }
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    draftLinks = collectLinks();
-    draftShots = collectShots();
-    const currentId = document.getElementById("field-id").value || null;
-    const next = readFormApp();
-
-    if (!next.name) {
-      setStatus("Uygulama adı gerekli.");
-      return;
-    }
-
-    if (!currentId) {
-      apps.push(next);
-    } else {
-      const index = apps.findIndex((app) => app.id === currentId);
-      if (index >= 0) apps[index] = next;
-      else apps.push(next);
-    }
-
+  // Encode sequentially so a batch of camera photos only needs one canvas.
+  async function optimizeImage(file, icon) {
+    if (!file.type.startsWith("image/")) throw new Error("Görsel dosyası seçin.");
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    const canvas = document.createElement("canvas");
     try {
-      await persist();
-      selectedId = next.id;
-      renderList();
-      fillForm(next);
-      setStatus(next.published ? "Kaydedildi ve yayında." : "Taslak olarak kaydedildi.");
-    } catch (error) {
-      setStatus(error.message || "Kayıt yazılamadı.");
+      image.src = url;
+      await image.decode();
+      const longEdge = Math.max(image.naturalWidth, image.naturalHeight);
+      if (!longEdge) throw new Error();
+      const target = icon ? 100000 : 280000;
+      let edge = Math.min(longEdge, icon ? 640 : 2000);
+      let blob;
+      for (const quality of [0.9, 0.82, 0.76, 0.7]) {
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * edge / longEdge));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * edge / longEdge));
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+        if (!blob) throw new Error();
+        if (blob.size <= target) break;
+        edge *= Math.min(0.9, Math.sqrt(target / blob.size) * 1.1);
+      }
+      const keepOriginal = /^image\/(png|jpeg|webp)$/.test(file.type)
+        && file.size < blob.size && longEdge <= (icon ? 640 : 2000);
+      return await readFileAsDataUrl(keepOriginal ? file : blob);
+    } finally {
+      URL.revokeObjectURL(url);
+      canvas.width = canvas.height = 0;
     }
-  });
+  }
 
-  form.addEventListener("input", () => {
-    draftLinks = collectLinks();
-    draftShots = collectShots();
+  function isLargeImage(src, index) {
+    return src.startsWith("data:image/") && src.length > (index ? 400000 : 150000);
+  }
+
+  el("optimize-media").onclick = async () => {
+    if (busy) return;
+    lock(true);
+    let saved = 0;
+    try {
+      const sources = [draftIcon, ...draftShots];
+      for (const [i, src] of sources.entries()) {
+        if (!isLargeImage(src, i)) continue;
+        setStatus("Görseller küçültülüyor…");
+        const blob = await (await fetch(src)).blob();
+        const smaller = await optimizeImage(blob, i === 0);
+        if (smaller.length < src.length) {
+          saved += src.length - smaller.length;
+          sources[i] = smaller;
+        }
+      }
+      if (!saved) return setStatus("Görseller zaten uygun boyutta.");
+      [draftIcon, ...draftShots] = sources;
+      dirty = true;
+      updateMedia();
+      setStatus(`Kayıt boyutu ${Math.ceil(saved / 1024)} KB azaldı. Önizlemeyi kontrol edip kaydet.`);
+    } catch {
+      setStatus("Görseller küçültülemedi. Mevcut dosyalar korundu.");
+    } finally {
+      lock(false);
+    }
+  };
+
+  async function upload(files, icon) {
+    if (busy || !files.length) return;
+    lock(true);
+    const errors = [];
+    try {
+      for (const [i, file] of files.entries()) {
+        setStatus(`Görsel hazırlanıyor · ${i + 1} / ${files.length}`);
+        try {
+          const src = await optimizeImage(file, icon);
+          if (icon) draftIcon = src;
+          else draftShots.push(src);
+          dirty = true;
+        } catch {
+          errors.push(file.name);
+        }
+      }
+      updateMedia();
+      setStatus(errors.length ? "Okunamadı. PNG, JPG veya WebP deneyin — " + errors.join(", ") : "Görseller hazır. Değişiklikleri kaydetmeyi unutma.");
+    } finally {
+      lock(false);
+    }
+  }
+
+  for (const [id, zone, icon] of [["icon-file", "icon-preview", true], ["shot-file", "drop-zone", false]]) {
+    el(id).onchange = (event) => {
+      const files = Array.from(event.target.files);
+      event.target.value = "";
+      upload(files, icon);
+    };
+    el(zone).ondragover = (event) => {
+      event.preventDefault();
+      el(zone).classList.add("drag");
+    };
+    el(zone).ondragleave = () => el(zone).classList.remove("drag");
+    el(zone).ondrop = (event) => {
+      event.preventDefault();
+      el(zone).classList.remove("drag");
+      const files = Array.from(event.dataTransfer.files);
+      upload(icon ? files.slice(0, 1) : files, icon);
+    };
+  }
+
+  form.addEventListener("invalid", (event) => {
+    const section = event.target.closest(".section");
+    if (section) showTab(section.id);
+  }, true);
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const next = readFormApp();
+    if (!next.name) {
+      showTab("info");
+      el("field-name").focus();
+      return setStatus("Uygulama adı gerekli.");
+    }
+    const invalid = collectLinks().some(({label, url}) =>
+      (label.trim() || url.trim()) && (!label.trim() || !/^https?:\/\//i.test(url.trim())));
+    if (invalid) {
+      showTab("stores");
+      return setStatus("Bağlantı adını ve http veya https ile başlayan adresi girin.");
+    }
+    const copy = selectedId ? apps.map((app) => app.id === selectedId ? next : app) : [...apps, next];
+    await persist(copy, () => {
+      selectedId = next.id;
+      fillForm(next);
+      setStatus(next.published ? "Uygulama yayında." : "Taslak kaydedildi.");
+    });
+  };
+
+  form.oninput = (event) => {
+    if (event.target.type === "file") return;
+    dirty = true;
     refreshPreview();
-  });
-
-  document.getElementById("new-app-btn").addEventListener("click", startNew);
-
-  document.getElementById("add-link-btn").addEventListener("click", () => {
-    draftLinks = collectLinks();
-    draftLinks.push({ label: "", url: "" });
+  };
+  el("new-app-btn").onclick = el("create-app").onclick = startNew;
+  el("add-link-btn").onclick = () => {
+    draftLinks = [...collectLinks(), { label: "", url: "" }];
     renderLinks();
-  });
-
-  linksList.addEventListener("click", (event) => {
+    linksList.lastElementChild.querySelector("input").focus();
+  };
+  linksList.onclick = (event) => {
     const button = event.target.closest("[data-remove-link]");
     if (!button) return;
     draftLinks = collectLinks();
-    draftLinks.splice(Number(button.getAttribute("data-remove-link")), 1);
+    draftLinks.splice(Number(button.dataset.removeLink), 1);
+    dirty = true;
     renderLinks();
-    refreshPreview();
-  });
-
-  shotsList.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-remove-shot]");
+  };
+  shotsList.onclick = (event) => {
+    const button = event.target.closest("[data-action]");
     if (!button) return;
-    draftShots = collectShots();
-    draftShots.splice(Number(button.getAttribute("data-remove-shot")), 1);
-    renderShots();
-    refreshPreview();
-  });
-
-  document.getElementById("shot-file").addEventListener("change", async (event) => {
-    const files = Array.from(event.target.files || []);
-    draftShots = collectShots();
-    for (const file of files) {
-      draftShots.push(await readFileAsDataUrl(file));
-    }
-    event.target.value = "";
-    renderShots();
-    refreshPreview();
-  });
-
-  document.getElementById("icon-file").addEventListener("change", async (event) => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    draftIcon = await readFileAsDataUrl(file);
-    event.target.value = "";
-    renderIcon();
-    refreshPreview();
-  });
-
-  document.getElementById("remove-icon-btn").addEventListener("click", () => {
+    const index = Number(button.dataset.index);
+    const [src] = draftShots.splice(index, 1);
+    if (button.dataset.action !== "remove") draftShots.splice(index + Number(button.dataset.action), 0, src);
+    dirty = true;
+    updateMedia();
+  };
+  el("remove-icon-btn").onclick = () => {
     draftIcon = "";
-    renderIcon();
-    refreshPreview();
-  });
+    dirty = true;
+    updateMedia();
+  };
 
-  document.getElementById("preview-btn").addEventListener("click", () => {
-    const app = readFormApp();
-    if (!app.name) {
-      setStatus("Önizlemek için uygulama adı gerekli.");
-      return;
-    }
-    AytaStore.writePreview(app);
-    window.open(`uygulama.html?id=${encodeURIComponent(app.id)}&onizleme=1`, "_blank");
-  });
-
-  document.getElementById("delete-btn").addEventListener("click", async () => {
-    const currentId = document.getElementById("field-id").value;
-    if (!currentId) {
-      form.hidden = true;
-      placeholder.hidden = false;
-      refreshPreview();
-      return;
-    }
-    apps = apps.filter((app) => app.id !== currentId);
-    try {
-      await persist();
-      selectedId = null;
-      form.hidden = true;
-      placeholder.hidden = false;
-      renderList();
-      refreshPreview();
-      setStatus("Uygulama silindi.");
-    } catch (error) {
-      setStatus(error.message || "Silinemedi.");
-    }
-  });
-
-  document.getElementById("export-btn").addEventListener("click", () => {
-    AytaStore.downloadJson(apps);
-    setStatus("apps.json indirildi.");
-  });
-
-  document.getElementById("import-btn").addEventListener("click", () => {
-    document.getElementById("import-file").click();
-  });
-
-  document.getElementById("import-file").addEventListener("change", async (event) => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    try {
-      apps = AytaStore.normalizeCatalog(JSON.parse(await file.text()));
-      await persist();
-      selectedId = null;
-      form.hidden = true;
-      placeholder.hidden = false;
-      renderList();
-      refreshPreview();
-      setStatus("İçe aktarıldı.");
-    } catch (error) {
-      setStatus("JSON okunamadı.");
-    }
-    event.target.value = "";
-  });
-
-  document.getElementById("reset-btn").addEventListener("click", async () => {
-    AytaStore.clearDraft();
-    apps = await AytaStore.fetchPublished();
-    selectedId = null;
-    form.hidden = true;
-    placeholder.hidden = false;
-    renderList();
-    refreshPreview();
-    setStatus("Yayındaki veri yüklendi.");
-  });
-
-  function refreshAuthLabel() {
-    const session = AytaStore.currentSession();
-    document.getElementById("auth-email-label").textContent = (session && session.email) || "";
+  function preview(app) {
+    window.AytaPreview = app ? [app, ...apps.filter((item) => item.id !== app.id)] : apps;
+    previewFrame.src = app ? AytaStore.pageUrl("uygulama.html", app.id) + "&onizleme=1" : "index.html?onizleme=1";
+    previewDialog.showModal();
   }
+  previewDialog.onclose = () => {
+    previewFrame.removeAttribute("src");
+    delete window.AytaPreview;
+  };
+  el("catalog-preview").onclick = () => preview();
+  el("preview-btn").onclick = () => {
+    const app = readFormApp();
+    if (!app.name) return setStatus("Önizlemek için uygulama adı gerekli.");
+    preview(app);
+  };
+  el("delete-btn").onclick = () => {
+    if (!selectedId) {
+      if (canDiscard()) {
+        showEditor(false);
+        setStatus("");
+      }
+    } else if (confirm("Uygulama ve tüm içerikleri silinsin mi?")) {
+      persist(apps.filter((app) => app.id !== selectedId), () => {
+        showEditor(false);
+        setStatus("Uygulama silindi.");
+      });
+    }
+  };
+  el("export-btn").onclick = () => AytaStore.downloadJson(apps);
+  el("import-btn").onclick = () => el("import-file").click();
+  el("import-file").onchange = async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file || !canDiscard()) return;
+    try {
+      const raw = JSON.parse(await file.text());
+      const list = Array.isArray(raw) ? raw : raw.apps;
+      const next = AytaStore.normalizeCatalog(list);
+      if (!next.length || next.length !== list.length || new Set(next.map((a) => a.id)).size !== next.length) {
+        throw new Error();
+      }
+      if (!confirm(`Mevcut katalog ${next.length} uygulamayla değiştirilsin mi?`)) return;
+      await persist(next, () => {
+        showEditor(false);
+        setStatus("İçe aktarıldı.");
+      });
+    } catch {
+      setStatus("Geçerli bir uygulama listesi seçin.");
+    }
+  };
+  el("reset-btn").onclick = () => { if (canDiscard()) initCatalog(); };
+  el("auth-logout-btn").onclick = () => {
+    if (!canDiscard()) return;
+    panel.hidden = true;
+    AytaStore.signOut();
+    location.replace("login.html");
+  };
 
   async function initCatalog() {
-    const loaded = await AytaStore.loadApps({ includeDrafts: false });
-    apps = loaded.apps;
-    renderList();
+    panel.hidden = true;
+    loader.hidden = false;
+    try {
+      const session = await AytaStore.verifiedSession();
+      if (!session) return location.replace(LOGIN_URL);
+      apps = await AytaStore.fetchRemoteCatalog(session);
+      el("auth-email-label").textContent = session.email;
+      showEditor(false);
+      renderList();
+      setStatus("");
+      loader.hidden = true;
+      panel.hidden = false;
+      if (!apps.length) startNew();
+    } catch (error) {
+      if (!AytaStore.currentSession()) return location.replace(LOGIN_URL);
+      loader.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = "Panel yüklenemedi. Bağlantını kontrol et.";
+      const retry = document.createElement("button");
+      retry.className = "btn";
+      retry.textContent = "Tekrar dene";
+      retry.onclick = () => location.reload();
+      loader.append(message, retry);
+    }
   }
-
-  document.getElementById("auth-logout-btn").addEventListener("click", () => {
-    AytaStore.signOut();
-    AytaStore.clearDraft();
-    location.replace("login.html");
+  window.addEventListener("beforeunload", (event) => {
+    if (dirty || busy) { event.preventDefault(); event.returnValue = true; }
   });
-
-  refreshAuthLabel();
-  initCatalog().catch(() => {
-    apps = [];
-    renderList();
-    setStatus("Yayındaki veri okunamadı.");
-  });
+  window.addEventListener("pagehide", () => { panel.hidden = true; previewDialog.close(); });
+  window.addEventListener("pageshow", (event) => { if (event.persisted) initCatalog(); });
+  initCatalog();
 })();

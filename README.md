@@ -1,10 +1,10 @@
 # aytacabay.com
 
-Aytaç Abay için ücretsiz, statik bir uygulama vitrini. GitHub Pages üzerinde yayınlanacak şekilde hazırlandı. Alan adı henüz bağlanmadı.
+Aytaç Abay için ücretsiz, statik bir uygulama vitrini. GitHub Pages için yapılandırılmış alan adı `aytacabay.com`.
 
 ## Ne var
 
-- Ana sayfa: uygulama yoksa yalnızca **Aytaç Abay** yazısı görünür.
+- Ana sayfa yüklenirken hareketli simge görünür. Boş katalog ve bağlantı hatası için ayrı mesajlar vardır.
 - Uygulama eklendiyse tam ekran, yatay kaydırmalı vitrin. Her uygulama bir slayttır.
 - Uygulamaya tıklanınca detay sayfası açılır: adın altında gizlilik ve kullanım bağlantıları, hakkında metni, ekran görüntüleri, mağaza/indirme bağlantıları.
 - Her uygulamanın kendi gizlilik politikası ve kullanım koşulları sayfası vardır. Bu sayfalar mağaza kaydına yapıştırılabilecek sabit adreslerdir:
@@ -34,20 +34,18 @@ Yönetim paneline `aytac.abay@outlook.com` veya `aytacabay0@gmail.com` ile giri�
 
 `data/apps.json` yedek kaynaktır. Supabase okunamazsa site bu dosyayı kullanır. Depo şu an boş bir liste ile gelir: `[]`.
 
-Ekran görüntüleri dosya olarak yüklendiyse kayıt içinde gömülü durur. İsterseniz görselleri `assets/` altına koyup yol olarak da yazabilirsiniz.
+Yeni ikonlar en fazla 640 piksele, ekran görüntüleri uzun kenarı en fazla 2000 piksele gelecek şekilde tarayıcıda sırayla işlenir. WebP destekleyen tarayıcılarda boyuta göre kalite ayarlanır. Görseller hâlâ JSON içine gömülür. Büyük kataloglar için depolama alanına geçilip yalnızca URL saklanması önerilir.
+
+Önizleme, açık panelin belleğindeki veriyi kullanır. Kaydedilmemiş değişiklikler sayfa yenilenince kaybolur. Yazma işlemi son okunan `updated_at` değerini kontrol eder. Panel yedek veriden kayıt yapmaz.
+
+**Erişim** — Yönetici kimliği Supabase Auth üzerinden doğrulanır. Yetkili e-postalar değişirse `js/store.js` ve Supabase yazma politikalarını birlikte güncelleyin. Mevcut okuma politikası bütün katalog satırını herkese açar. Taslaklar vitrinde gizlenir ancak API üzerinden okunabilir. Taslaklara gizli bilgi koymayın.
+
+**Yazı tipleri** — Playpen Sans ve Manrope yerel WOFF2 dosyalarından yüklenir. Google Fonts kaynakları ve OFL lisansları `fonts/` dizinindeki lisans metinlerinde belirtilmiştir.
 
 ## GitHub Pages
 
 Depo kökünden yayınlanacak şekilde düz HTML/CSS/JS kullanıldı. `.nojekyll` dosyası Jekyll işlemesini kapatır. Kökte `CNAME` dosyası `aytacabay.com` içerir; DNS GitHub Pages IP’lerine yönlendirilmelidir.
 
-### HTTPS ve boş sayfa sorunu
+### HTTPS
 
-Tarayıcılar çoğu zaman `https://aytacabay.com` dener. GitHub henüz bu alan adı için sertifika vermediyse sunucu `*.github.io` sertifikasıyla yanıt verir; bağlantı uyarısı veya boş sayfa görülebilir. **HTTP** (`http://aytacabay.com`) aynı siteyi doğru şekilde sunar.
-
-Depoda **upgrade-insecure-requests** veya HTTP’yi HTTPS’e zorlayan meta/JS yoktur. Yönlendirme GitHub Pages ayarından gelir:
-
-1. Depo → **Settings** → **Pages** → **Custom domain** = `aytacabay.com`
-2. **Enforce HTTPS** kutusu, GitHub “Your site is live at …” ve özel alan sertifikası hazır olana kadar **kapalı** kalmalıdır (`https_enforced: false`).
-3. Sertifika hazır olduktan sonra **Enforce HTTPS** açılabilir.
-
-Canlı kontrol: `curl -sI http://aytacabay.com` → `200`; `curl -sI https://aytacabay.com` sertifika uyumsuzluğu verebilir. API: `gh api repos/aytacabay/aytacabay.com/pages` içindeki `https_enforced` alanı.
+GitHub Pages ayarlarında özel alan adının DNS ve sertifika durumunu kontrol edin. Sertifika hazır olduğunda **Enforce HTTPS** seçeneğini etkinleştirin. Yönetici girişi için HTTPS kullanın. Yerel testlerde gerçek hesap yerine sahte kimlik ve katalog yanıtları kullanın.

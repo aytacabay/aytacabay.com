@@ -5,163 +5,123 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Yönetim · Aytaç Abay</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="preload" href="fonts/PlaypenSans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/styles.css?v=2" />
   </head>
   <body class="admin-body">
-    <div class="admin-shell">
+    <div class="loader" role="status" aria-label="Yükleniyor"><img src="favicon.svg" alt="" width="58" height="58" /><span></span></div>
+    <div class="admin-shell" hidden>
       <header class="admin-top">
-        <div>
-          <p class="eyebrow">Yönetim paneli</p>
-          <h1>Uygulamalar</h1>
-        </div>
-        <div class="admin-top-actions">
+        <a class="brand" href="index.html"><img src="favicon.svg" width="42" alt="" /> Yönetim</a>
+        <div class="row">
           <span id="auth-email-label" class="muted"></span>
-          <button type="button" class="btn btn-ghost" id="auth-logout-btn">Çıkış</button>
-          <a class="btn btn-ghost" href="login.html">Giriş sayfası</a>
-          <a class="btn btn-ghost" href="index.html">Siteyi aç</a>
-          <a class="btn btn-ghost" href="index.html?onizleme=1">Taslak önizleme</a>
-          <button type="button" class="btn btn-ghost" id="import-btn">İçe aktar</button>
-          <button type="button" class="btn btn-primary" id="export-btn">apps.json dışa aktar</button>
-          <input type="file" id="import-file" accept="application/json,.json" hidden />
+          <a class="btn" href="index.html" target="_blank" rel="noopener">Vitrini aç ↗︎</a>
+          <button type="button" class="btn" id="auth-logout-btn">Çıkış</button>
         </div>
       </header>
-
-      <div id="admin-panel">
-      <p class="admin-note">
-        Kaydettiğiniz uygulamalar hemen ziyaretçilere görünür. Vitrinde yalnızca “Yayında” işaretli
-        uygulamalar yer alır.
-      </p>
-
-      <div class="admin-layout">
+      <main class="admin-layout" id="admin-panel">
         <aside class="admin-list-panel">
-          <div class="admin-list-head">
-            <h2>Kayıtlı uygulamalar</h2>
-            <button type="button" class="btn btn-primary" id="new-app-btn">Yeni uygulama</button>
-          </div>
+          <h2>Uygulamalar</h2>
+          <button type="button" class="btn btn-primary" id="new-app-btn">＋ Yeni uygulama</button>
           <ul id="app-list" class="admin-list"></ul>
-          <p id="empty-list" class="muted">Henüz uygulama yok.</p>
-          <button type="button" class="btn btn-ghost btn-block" id="reset-btn">
-            Yayındaki veriye dön
-          </button>
+          <p id="empty-list" class="muted" hidden>Henüz uygulama yok.</p>
+          <details>
+            <summary>Katalog araçları</summary>
+            <button type="button" class="btn" id="catalog-preview">Taslaklarla önizle</button>
+            <button type="button" class="btn" id="reset-btn">Yeniden yükle</button>
+            <button type="button" class="btn" id="export-btn">JSON indir</button>
+            <button type="button" class="btn" id="import-btn">İçe aktar</button>
+            <input type="file" id="import-file" accept="application/json,.json" hidden />
+          </details>
         </aside>
-
         <section class="admin-editor" id="editor">
-          <p class="muted" id="editor-placeholder">Düzenlemek için bir uygulama seçin veya yeni ekleyin.</p>
+          <p id="form-status" role="status"></p>
+          <div id="editor-placeholder"><img src="favicon.svg" width="74" alt="" /><h1>Uygulama vitrini</h1>
+            <p class="muted">Düzenlemek için bir uygulama seç veya yeni bir uygulama ekle.</p>
+            <button type="button" class="btn btn-primary" id="create-app">＋ Yeni uygulama</button>
+          </div>
           <form id="app-form" hidden>
             <input type="hidden" id="field-id" />
-            <label>
-              Ad
-              <input id="field-name" name="name" required maxlength="80" />
-            </label>
-            <label>
-              Kısa açıklama
-              <input id="field-short" name="shortDescription" maxlength="180" />
-            </label>
-            <label>
-              Durum
-              <select id="field-published">
+            <div class="editor-heading">
+              <h1 id="editor-title">Yeni uygulama</h1>
+              <select aria-label="Yayın durumu" id="field-published">
                 <option value="draft">Taslak</option>
                 <option value="published">Yayında</option>
               </select>
-            </label>
-
-            <fieldset>
-              <legend>Uygulama ikonu</legend>
-              <div id="icon-preview" class="icon-row" hidden>
-                <img id="icon-image" alt="Uygulama ikonu" />
-                <p class="muted">Yüklenen ikon</p>
-                <button type="button" class="btn btn-ghost" id="remove-icon-btn">Kaldır</button>
+            </div>
+            <nav class="tabs" aria-label="Form bölümleri">
+              <button type="button" data-tab="info" aria-pressed="true">Genel</button>
+              <button type="button" data-tab="media">Görseller</button>
+              <button type="button" data-tab="stores">Mağaza</button>
+              <button type="button" data-tab="legal">Yasal metinler</button>
+            </nav>
+            <div class="section" id="info">
+              <div class="icon-row">
+                <label class="upload" id="icon-preview">
+                  <img id="icon-image" alt="Uygulama ikonu" hidden />
+                  <span id="icon-plus">＋</span>
+                  <input type="file" aria-label="İkon yükle" id="icon-file" accept="image/*" />
+                </label>
+                <div><label for="icon-file" class="pick">İkon seç</label>
+                  <p class="muted">Kare görsel önerilir.</p>
+                  <button type="button" class="text-btn" id="remove-icon-btn" hidden>İkonu kaldır</button>
+                </div>
               </div>
-              <label class="file-upload">
-                İkon yükle
-                <input type="file" id="icon-file" accept="image/*" />
+              <label>Uygulama adı<input id="field-name" name="name" required maxlength="80" placeholder="Uygulamanın adı" /></label>
+              <label>Kısa açıklama <small id="counter"></small>
+                <textarea id="field-short" name="shortDescription" rows="3" maxlength="180" placeholder="Vitrinde görünecek kısa tanıtım"></textarea>
               </label>
-            </fieldset>
-
-            <fieldset>
-              <legend>Hakkında</legend>
-              <label>
-                Uygulama hakkında
-                <textarea id="field-about" name="about" rows="6"></textarea>
-              </label>
-            </fieldset>
-
-            <fieldset>
-              <legend>Mağaza / indirme bağlantıları</legend>
-              <div id="links-list" class="stack"></div>
-              <button type="button" class="btn btn-ghost" id="add-link-btn">Bağlantı ekle</button>
-            </fieldset>
-
-            <fieldset>
-              <legend>Ekran görüntüleri</legend>
-              <div id="shots-list" class="shot-grid"></div>
-              <label class="file-upload">
-                Ekran görüntüsü yükle
+              <label>Hakkında<textarea id="field-about" name="about" rows="5" placeholder="Özellikler ve kullanım bilgileri"></textarea></label>
+            </div>
+            <div class="section" id="media" hidden>
+              <h2>Ekran görüntüleri</h2>
+              <label class="upload" id="drop-zone">
+                <strong>＋ Görsel seç veya buraya bırak</strong>
+                <span>Birden fazla dosya seçebilirsin. Görseller otomatik küçültülür.</span>
                 <input type="file" id="shot-file" accept="image/*" multiple />
               </label>
-            </fieldset>
-
-            <fieldset>
-              <legend>Gizlilik politikası</legend>
-              <label>
-                Gizlilik politikası metni
-                <textarea id="field-privacy" name="privacyPolicy" rows="7"></textarea>
-              </label>
-            </fieldset>
-
-            <fieldset>
-              <legend>Kullanım koşulları</legend>
-              <label>
-                Kullanım koşulları metni
-                <textarea id="field-terms" name="termsOfUse" rows="7"></textarea>
-              </label>
-            </fieldset>
-
-            <fieldset id="store-urls" hidden>
-              <legend>Mağaza için sayfa adresleri</legend>
-              <label>
-                Uygulama sayfası
-                <input id="url-app" readonly />
-              </label>
-              <label>
-                Gizlilik politikası
-                <input id="url-privacy" readonly />
-              </label>
-              <label>
-                Kullanım koşulları
-                <input id="url-terms" readonly />
-              </label>
-            </fieldset>
-
-            <div class="row">
-              <button type="submit" class="btn btn-primary">Kaydet</button>
-              <button type="button" class="btn btn-ghost" id="preview-btn">Kaydetmeden önizle</button>
-              <button type="button" class="btn btn-danger" id="delete-btn">Sil</button>
+              <button type="button" class="btn" id="optimize-media" hidden>Mevcut görselleri küçült</button>
+              <div id="shots-list" class="shot-grid"></div>
             </div>
-            <p id="form-status" class="form-status" role="status"></p>
+            <div class="section" id="stores" hidden>
+              <h2>İndirme bağlantıları</h2>
+              <div id="links-list"></div>
+              <button type="button" class="btn" id="add-link-btn">＋ Bağlantı ekle</button>
+              <div id="store-urls" hidden>
+                <h2>Sayfa adresleri</h2>
+                <label>Uygulama<input id="url-app" readonly /></label>
+                <label>Gizlilik politikası<input id="url-privacy" readonly /></label>
+                <label>Kullanım koşulları<input id="url-terms" readonly /></label>
+              </div>
+            </div>
+            <div class="section" id="legal" hidden>
+              <label>Gizlilik politikası<textarea id="field-privacy" name="privacyPolicy" rows="10"></textarea></label>
+              <label>Kullanım koşulları<textarea id="field-terms" name="termsOfUse" rows="10"></textarea></label>
+            </div>
+            <div class="editor-actions">
+              <button type="button" class="text-btn" id="delete-btn">Sil</button>
+              <button type="button" class="btn" id="preview-btn">Önizle</button>
+              <button type="submit" class="btn btn-primary" id="save-btn">Kaydet</button>
+            </div>
           </form>
         </section>
-
-        <aside class="preview-pane">
-          <div class="preview-toolbar">
-            <h2>Önizleme</h2>
-          </div>
-          <p class="muted">Formdaki güncel hali kaydetmeden görün.</p>
-          <div class="preview-frame">
-            <iframe id="preview-frame" title="Uygulama önizlemesi"></iframe>
+        <aside class="preview-pane" hidden>
+          <h2>Canlı önizleme</h2>
+          <div class="sample">
+            <img id="sample-icon" alt="" hidden />
+            <h2 id="sample-name"></h2>
+            <p id="sample-short"></p>
+            <img id="sample-shot" alt="" hidden />
           </div>
         </aside>
-      </div>
-      </div>
+      </main>
     </div>
+    <dialog id="preview-dialog">
+      <form method="dialog"><button class="btn">Kapat ×</button></form>
+      <iframe id="preview-frame" title="Uygulama önizlemesi"></iframe>
+    </dialog>
     <script src="js/config.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/admin.js"></script>
+    <script src="js/store.js?v=2"></script>
+    <script src="js/admin.js?v=2"></script>
   </body>
 </html>

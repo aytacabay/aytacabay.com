@@ -1,6 +1,4 @@
 (function (global) {
-  const STORAGE_KEY = "aytacabay.apps.draft";
-  const PREVIEW_KEY = "aytacabay.apps.preview";
   const SESSION_KEY = "aytacabay.admin.session";
   const DATA_URL = "data/apps.json";
 
@@ -50,7 +48,7 @@
             label: String(link.label || "").trim(),
             url: String(link.url || "").trim(),
           }))
-          .filter((link) => link.label && link.url)
+          .filter((link) => link.label && /^https?:\/\//i.test(link.url))
       : [];
     const screenshots = Array.isArray(raw.screenshots)
       ? raw.screenshots.map((src) => String(src || "").trim()).filter(Boolean)
@@ -84,42 +82,6 @@
       if (app.name) apps.push(app);
     });
     return apps;
-  }
-
-  function readJson(storage, key) {
-    try {
-      const raw = storage.getItem(key);
-      if (!raw) return null;
-      return normalizeCatalog(JSON.parse(raw));
-    } catch (error) {
-      return null;
-    }
-  }
-
-  function readDraft() {
-    return readJson(localStorage, STORAGE_KEY);
-  }
-
-  function writeDraft(apps) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeCatalog(apps)));
-  }
-
-  function clearDraft() {
-    localStorage.removeItem(STORAGE_KEY);
-  }
-
-  function writePreview(app) {
-    sessionStorage.setItem(PREVIEW_KEY, JSON.stringify(normalizeApp(app, [], app.id)));
-  }
-
-  function readPreview() {
-    try {
-      const raw = sessionStorage.getItem(PREVIEW_KEY);
-      if (!raw) return null;
-      return normalizeApp(JSON.parse(raw), [], null);
-    } catch (error) {
-      return null;
-    }
   }
 
   function readSession() {
@@ -156,11 +118,12 @@
         Authorization: "Bearer " + supabaseKey(),
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(15000),
       body: JSON.stringify(body),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.error_description || data.msg || data.error || "Giriş yapılamadı.");
+      throw Object.assign(new Error(data.error_description || data.msg || data.error || "Giriş yapılamadı."), { status: response.status });
     }
     return data;
   }
@@ -190,6 +153,46 @@
     throw new Error("Hesap oluşturuldu. E-posta onayından sonra giriş yapın.");
   }
 
+  // The trusted identity comes from Supabase Auth. RLS still controls writes.
+  const owners = ["aytac.abay@outlook.com", "aytacabay0@gmail.com"];
+  let validation;
+  async function verifySession() {
+    const session = readSession();
+    if (!session?.access_token) return null;
+    const getUser = () => fetch(supabaseUrl() + "/auth/v1/user", {
+      headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(15000),
+    });
+    let response = await getUser();
+    if ((response.status === 401 || response.status === 403) && session.refresh_token) {
+      try {
+        const data = await authRequest("/auth/v1/token?grant_type=refresh_token", {
+          refresh_token: session.refresh_token,
+        });
+        session.access_token = data.access_token;
+        session.refresh_token = data.refresh_token || session.refresh_token;
+        writeSession(session);
+        response = await getUser();
+      } catch (error) {
+        if (![400, 401, 403].includes(error.status)) throw error;
+      }
+    }
+    if ([401, 403].includes(response.status)) return signOut();
+    if (!response.ok) throw new Error("Oturum doğrulanamadı. Tekrar deneyin.");
+    const user = await response.json();
+    if (!owners.includes(user.email)) {
+      signOut();
+      throw new Error("Bu hesabın yönetim yetkisi yok.");
+    }
+    session.email = user.email;
+    writeSession(session);
+    return session;
+  }
+
+  function verifiedSession() {
+    if (!validation) validation = verifySession().finally(() => { validation = null; });
+    return validation;
+  }
+
   function signOut() {
     writeSession(null);
   }
@@ -198,17 +201,19 @@
     return readSession();
   }
 
-  async function fetchRemoteCatalog() {
-    const response = await fetch(supabaseUrl() + "/rest/v1/site_catalog?id=eq.1&select=apps", {
-      headers: authHeaders(),
-      cache: "no-store",
+  const catalogPath = "/rest/v1/site_catalog?id=eq.1";
+  let revision;
+  async function fetchRemoteCatalog(session) {
+    const response = await fetch(supabaseUrl() + catalogPath + "&select=apps,updated_at", {
+      headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(20000),
     });
-    if (!response.ok) {
-      throw new Error("Uygulama verisi okunamadı.");
+    if (!response.ok) throw new Error("Uygulamalar yüklenemedi.");
+    const [row] = await response.json();
+    if (!Array.isArray(row?.apps) || (session && !row.updated_at)) {
+      throw new Error("Katalog okunamadı.");
     }
-    const rows = await response.json();
-    const row = Array.isArray(rows) ? rows[0] : null;
-    return normalizeCatalog(row && row.apps);
+    if (session) revision = row.updated_at;
+    return normalizeCatalog(row.apps);
   }
 
   async function fetchPublished() {
@@ -216,39 +221,34 @@
       return await fetchRemoteCatalog();
     } catch (error) {
       const response = await fetch(DATA_URL, { cache: "no-store" });
-      if (!response.ok) {
-        throw new Error("Uygulama verisi okunamadı.");
-      }
-      return normalizeCatalog(await response.json());
+      if (!response.ok) throw error;
+      const backup = normalizeCatalog(await response.json());
+      if (!backup.length) throw error;
+      return backup;
     }
   }
 
   async function savePublished(apps) {
-    const session = readSession();
-    if (!session || !session.access_token) {
-      throw new Error("Kaydetmek için yönetici girişi gerekli.");
-    }
+    if (!revision) throw new Error("Önce kataloğu yükleyin.");
+    const session = await verifiedSession();
+    if (!session) throw new Error("Oturum kapandı. Yeniden giriş yapın.");
     const catalog = normalizeCatalog(apps);
-    const response = await fetch(supabaseUrl() + "/rest/v1/site_catalog?id=eq.1", {
+    const path = catalogPath + "&select=updated_at&updated_at=eq." + encodeURIComponent(revision);
+    const response = await fetch(supabaseUrl() + path, {
       method: "PATCH",
       headers: {
         ...authHeaders(session),
         "Content-Type": "application/json",
         Prefer: "return=representation",
       },
-      body: JSON.stringify({
-        apps: catalog,
-        updated_at: new Date().toISOString(),
-      }),
+      signal: AbortSignal.timeout(60000),
+      body: JSON.stringify({ apps: catalog, updated_at: new Date().toISOString() }),
     });
-    if (!response.ok) {
-      throw new Error("Yayın kaydı yazılamadı.");
-    }
-    const rows = await response.json();
-    if (!Array.isArray(rows) || !rows.length) {
-      throw new Error("Bu hesap siteyi güncelleyemez.");
-    }
-    writeDraft(catalog);
+    if (response.status === 413) throw new Error("Katalog sunucu sınırını aştı. Görsel sayısını azaltın.");
+    if (!response.ok) throw new Error("Kayıt başarısız. Bağlantıyı ve yazma iznini kontrol edin.");
+    const [row] = await response.json();
+    if (!row?.updated_at) throw new Error("Katalog değişti veya yazma izni yok. Sayfayı yenileyin.");
+    revision = row.updated_at;
     return catalog;
   }
 
@@ -256,15 +256,12 @@
     return new URLSearchParams(location.search).get("onizleme") === "1";
   }
 
-  async function loadApps(options) {
-    const includeDrafts = Boolean(options && options.includeDrafts) || isPreviewMode();
-    const published = await fetchPublished();
-    const draft = includeDrafts ? readDraft() : null;
-    const apps = draft || published;
-    return {
-      apps: includeDrafts ? apps : apps.filter((app) => app.published),
-      source: draft ? "draft" : "published",
-    };
+  async function loadApps() {
+    if (isPreviewMode() && window.parent !== window && window.parent.AytaPreview) {
+      return { apps: window.parent.AytaPreview, source: "preview" };
+    }
+    const apps = await fetchPublished();
+    return { apps: apps.filter((app) => app.published), source: "published" };
   }
 
   function findApp(apps, id) {
@@ -286,18 +283,13 @@
   }
 
   global.AytaStore = {
-    STORAGE_KEY,
-    PREVIEW_KEY,
     SESSION_KEY,
     slugify,
     uniqueId,
     normalizeApp,
     normalizeCatalog,
-    readDraft,
-    writeDraft,
-    clearDraft,
-    writePreview,
-    readPreview,
+    verifiedSession,
+    fetchRemoteCatalog,
     fetchPublished,
     savePublished,
     loadApps,

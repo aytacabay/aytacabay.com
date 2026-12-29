@@ -3,37 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Aytaç Abay</title>
+    <title>Uygulamalarım</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <meta name="description" content="Aytaç Abay uygulamaları" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="preload" href="fonts/PlaypenSans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/styles.css?v=2" />
   </head>
   <body data-page="home">
-    <noscript>
-      <main class="empty-home">
-        <div class="static-home-copy">
-          <h1>Aytaç Abay</h1>
-          <p class="muted site-https-note">
-            Tarayıcıda site açılmıyorsa adres çubuğuna <strong>http://aytacabay.com</strong> yazın.
-            Özel alan adı sertifikası GitHub tarafından hazırlanana kadar
-            <strong>Enforce HTTPS</strong> kapalı kalmalıdır.
-          </p>
-        </div>
-      </main>
-    </noscript>
-    <div id="app" class="site" aria-live="polite">
-      <main class="empty-home" id="static-home-fallback" aria-hidden="true">
-        <h1>Aytaç Abay</h1>
-      </main>
-    </div>
+    <noscript>Uygulamaları görmek için JavaScript’i etkinleştirin.</noscript>
+    <div id="app" class="site"><div class="loader" role="status" aria-label="Yükleniyor"><img src="favicon.svg" alt="" width="58" height="58" /><span></span></div></div>
     <script src="js/config.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/site.js"></script>
+    <script src="js/store.js?v=2"></script>
+    <script src="js/site.js?v=2"></script>
   </body>
 </html>

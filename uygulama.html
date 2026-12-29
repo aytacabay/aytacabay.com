@@ -5,18 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Uygulama · Aytaç Abay</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="preload" href="fonts/PlaypenSans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/styles.css?v=2" />
   </head>
   <body data-page="app">
-    <div id="app" class="site" aria-live="polite"></div>
+    <noscript>Uygulamaları görmek için JavaScript’i etkinleştirin.</noscript>
+    <div id="app" class="site"><div class="loader" role="status" aria-label="Yükleniyor"><img src="favicon.svg" alt="" width="58" height="58" /><span></span></div></div>
     <script src="js/config.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/site.js"></script>
+    <script src="js/store.js?v=2"></script>
+    <script src="js/site.js?v=2"></script>
   </body>
 </html>
