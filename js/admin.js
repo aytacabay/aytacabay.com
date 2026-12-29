@@ -248,7 +248,7 @@
     el("shot-file").setAttribute("aria-label", el("gallery-title").textContent);
     renderIcon();
     renderShots();
-    el("optimize-media").hidden = ![icon, ...screenshots].some(isLargeImage);
+    el("optimize-media").hidden = ![icon, ...screenshots].some(canOptimize);
     setImage("sample-icon", icon || draftMedia.tr.icon);
     setImage("sample-shot", screenshots[0]);
   }
@@ -336,9 +336,28 @@
     });
   }
 
-  // Encode sequentially so a batch of camera photos only needs one canvas.
+  const iconLimits = { edge: 640, target: 100000, minEdge: 384 };
+  const shotLimits = { edge: 2000, target: 280000, minEdge: 1200 };
+
+  function encode(canvas, type, quality) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => blob?.size ? resolve(blob) : reject(new Error()), type, quality);
+    });
+  }
+
+  function hasTransparency(ctx) {
+    const { width, height } = ctx.canvas;
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    for (let i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] !== 255) return true;
+    }
+    return false;
+  }
+
+  // Process one file at a time. A browser without a WebP encoder may return PNG.
   async function optimizeImage(file, icon) {
     if (!file.type.startsWith("image/")) throw new Error(t("Görsel dosyası seçin."));
+    const limits = icon ? iconLimits : shotLimits;
     const image = new Image();
     const url = URL.createObjectURL(file);
     const canvas = document.createElement("canvas");
@@ -347,57 +366,79 @@
       await image.decode();
       const longEdge = Math.max(image.naturalWidth, image.naturalHeight);
       if (!longEdge) throw new Error();
-      const target = icon ? 100000 : 280000;
-      let edge = Math.min(longEdge, icon ? 640 : 2000);
-      let blob;
+      let edge = Math.min(longEdge, limits.edge);
+      const floor = Math.min(edge, limits.minEdge);
+      const ctx = canvas.getContext("2d");
+      let type = "image/webp";
+      let best;
       for (const quality of [0.9, 0.82, 0.76, 0.7]) {
-        canvas.width = Math.max(1, Math.round(image.naturalWidth * edge / longEdge));
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * edge / longEdge));
-        const ctx = canvas.getContext("2d");
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
-        if (!blob) throw new Error();
-        if (blob.size <= target) break;
-        edge *= Math.min(0.9, Math.sqrt(target / blob.size) * 1.1);
+        const width = Math.max(1, Math.round(image.naturalWidth * edge / longEdge));
+        const height = Math.max(1, Math.round(image.naturalHeight * edge / longEdge));
+        if (!best || canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(image, 0, 0, width, height);
+        }
+        let blob = await encode(canvas, type, quality);
+        if (type === "image/webp" && blob.type === "image/png") {
+          type = hasTransparency(ctx) ? "image/png" : "image/jpeg";
+          if (type === "image/jpeg") blob = await encode(canvas, type, quality);
+        }
+        if (!best || blob.size < best.size) best = blob;
+        if (best.size <= limits.target || (type === "image/png" && edge === floor)) break;
+        // Try a quality adjustment before reducing the resolution of UI text.
+        if (quality === 0.9 && type !== "image/png") continue;
+        edge = Math.max(floor, Math.round(edge * Math.min(0.9, Math.sqrt(limits.target / blob.size))));
       }
-      const keepOriginal = /^image\/(png|jpeg|webp)$/.test(file.type)
-        && file.size < blob.size && longEdge <= (icon ? 640 : 2000);
-      return await readFileAsDataUrl(keepOriginal ? file : blob);
+      if (/^image\/(png|jpeg|webp)$/.test(file.type) && file.size <= best.size && longEdge <= limits.edge) {
+        best = file;
+      }
+      if (best.size > 5242880) throw new Error(t("Görsel 5 MB üzerinde. Önce küçültün."));
+      return best;
     } finally {
       URL.revokeObjectURL(url);
       canvas.width = canvas.height = 0;
     }
   }
 
-  function isLargeImage(src, index) {
-    return src.startsWith("data:image/") && src.length > (index ? 400000 : 150000);
+  function canOptimize(src) {
+    return src.startsWith("media/") || /^data:image\/(png|jpeg|webp);base64,/i.test(src);
+  }
+
+  function sizeSummary(before, after) {
+    const kb = (bytes) => Math.max(1, Math.round(bytes / 1000)) + " KB";
+    const percent = Math.round((1 - after / before) * 100);
+    const sizes = kb(before) + " → " + kb(after);
+    const saving = percent > 0 ? (I18n.lang === "en" ? " (" + percent + "% saved)" : " (%" + percent + " azalma)") : "";
+    return sizes + saving + ". " + t("Görseller hazır. Değişiklikleri kaydetmeyi unutma.");
   }
 
   el("optimize-media").onclick = async () => {
     if (busy) return;
     lock(true);
-    let saved = 0;
+    let before = 0, after = 0;
     try {
       const media = draftMedia[language];
       const sources = [media.icon, ...media.screenshots];
       for (const [i, src] of sources.entries()) {
-        if (!isLargeImage(src, i)) continue;
+        if (!canOptimize(src)) continue;
         setStatus(t("Görseller küçültülüyor…"));
-        const blob = await (await fetch(src)).blob();
+        const blob = await AytaStore.editorImage(src);
+        if (blob.size <= (i === 0 ? iconLimits : shotLimits).target) continue;
         const smaller = await optimizeImage(blob, i === 0);
-        if (smaller.length < src.length) {
-          saved += src.length - smaller.length;
-          sources[i] = smaller;
+        if (smaller.size < blob.size) {
+          before += blob.size;
+          after += smaller.size;
+          sources[i] = await readFileAsDataUrl(smaller);
         }
       }
-      if (!saved) return setStatus(t("Görseller zaten uygun boyutta."));
+      if (!before) return setStatus(t("Görseller zaten uygun boyutta."));
       [media.icon, ...media.screenshots] = sources;
       dirty = true;
       updateMedia();
-      setStatus(I18n.lang === "en"
-        ? `Reduced by ${Math.ceil(saved / 1024)} KB. Check the preview and save.`
-        : `Kayıt boyutu ${Math.ceil(saved / 1024)} KB azaldı. Önizlemeyi kontrol edip kaydet.`);
+      setStatus(sizeSummary(before, after));
     } catch {
       setStatus(t("Görseller küçültülemedi. Mevcut dosyalar korundu."));
     } finally {
@@ -410,20 +451,27 @@
     lock(true);
     const media = draftMedia[language];
     const errors = [];
+    let before = 0, after = 0;
     try {
       for (const [i, file] of files.entries()) {
-        setStatus(`${t("Görsel hazırlanıyor")} · ${i + 1} / ${files.length}`);
+        setStatus(t("Görsel hazırlanıyor") + " · " + (i + 1) + " / " + files.length);
         try {
-          const src = await optimizeImage(file, icon);
+          const blob = await optimizeImage(file, icon);
+          const src = await readFileAsDataUrl(blob);
           if (icon) media.icon = src;
           else media.screenshots.push(src);
+          before += file.size;
+          after += blob.size;
           dirty = true;
-        } catch {
-          errors.push(file.name);
+        } catch (error) {
+          const tooLarge = t("Görsel 5 MB üzerinde. Önce küçültün.");
+          errors.push(file.name + (error.message === tooLarge ? " (" + tooLarge + ")" : ""));
         }
       }
       updateMedia();
-      setStatus(errors.length ? t("Okunamadı. PNG, JPG veya WebP deneyin —") + " " + errors.join(", ") : t("Görseller hazır. Değişiklikleri kaydetmeyi unutma."));
+      const summary = before ? sizeSummary(before, after) : "";
+      const failed = errors.length ? t("Okunamadı. PNG, JPG veya WebP deneyin —") + " " + errors.join(", ") : "";
+      setStatus([summary, failed].filter(Boolean).join(" "));
     } finally {
       lock(false);
     }

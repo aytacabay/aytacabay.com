@@ -266,6 +266,32 @@
   const bucketPath = "/storage/v1/object/";
   const uploads = new Map();
 
+  function storedMedia(src, admin) {
+    if (!mediaKey.test(src)) throw new Error(t("Görsel alınamadı."));
+    const key = (admin ? "owner:" : "visitor:") + src;
+    if (!mediaCache.has(key)) {
+      const session = admin ? readSession() : null;
+      const path = bucketPath + "authenticated/site-media/" + src.slice(6);
+      const pending = fetch(supabaseUrl() + path, {
+        headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(25000),
+      }).then(async (response) => {
+        if (!response.ok) throw new Error(t("Görsel alınamadı."));
+        const blob = await response.blob();
+        return { blob, url: URL.createObjectURL(blob) };
+      }).catch((error) => {
+        mediaCache.delete(key);
+        throw error;
+      });
+      mediaCache.set(key, pending);
+    }
+    return mediaCache.get(key);
+  }
+
+  async function editorImage(src) {
+    if (/^data:image\/(png|jpeg|webp);base64,/i.test(src)) return (await fetch(src)).blob();
+    return (await storedMedia(src, true)).blob;
+  }
+
   async function showMedia(image, src, admin = false) {
     const request = {};
     imageRequests.set(image, request);
@@ -275,23 +301,10 @@
       if (/^(?:data:image\/(?:png|jpeg|webp);base64,|https:\/\/|\/?assets\/)/i.test(src)) image.src = src;
       return;
     }
-    const key = (admin ? "owner:" : "visitor:") + src;
-    if (!mediaCache.has(key)) {
-      const session = admin ? readSession() : null;
-      const path = bucketPath + "authenticated/site-media/" + src.slice(6);
-      const pending = fetch(supabaseUrl() + path, {
-        headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(25000),
-      }).then(async (response) => {
-        if (!response.ok) throw new Error(t("Görsel alınamadı."));
-        return URL.createObjectURL(await response.blob());
-      });
-      mediaCache.set(key, pending);
-    }
     try {
-      const url = await mediaCache.get(key);
+      const { url } = await storedMedia(src, admin);
       if (imageRequests.get(image) === request) image.src = url;
     } catch {
-      mediaCache.delete(key);
       if (imageRequests.get(image) === request) image.alt = t("Görsel alınamadı");
     }
   }
@@ -415,6 +428,7 @@
     signIn,
     changePassword,
     showMedia,
+    editorImage,
     signOut,
     currentSession,
   };
