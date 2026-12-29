@@ -14,6 +14,7 @@
   const form = document.getElementById("app-form");
   const placeholder = document.getElementById("editor-placeholder");
   const linksList = document.getElementById("links-list");
+  const optimizeButton = el("optimize-media");
   const shotsList = document.getElementById("shots-list");
   const statusEl = document.getElementById("form-status");
   const previewFrame = document.getElementById("preview-frame");
@@ -248,7 +249,7 @@
     el("shot-file").setAttribute("aria-label", el("gallery-title").textContent);
     renderIcon();
     renderShots();
-    el("optimize-media").hidden = ![icon, ...screenshots].some(canOptimize);
+    if (optimizeButton) optimizeButton.hidden = ![icon, ...screenshots].some(canOptimize);
     setImage("sample-icon", icon || draftMedia.tr.icon);
     setImage("sample-shot", screenshots[0]);
   }
@@ -415,7 +416,7 @@
     return sizes + saving + ". " + t("Görseller hazır. Değişiklikleri kaydetmeyi unutma.");
   }
 
-  el("optimize-media").onclick = async () => {
+  optimizeButton?.addEventListener("click", async () => {
     if (busy) return;
     lock(true);
     let before = 0, after = 0;
@@ -444,7 +445,7 @@
     } finally {
       lock(false);
     }
-  };
+  });
 
   async function upload(files, icon) {
     if (busy || !files.length) return;
