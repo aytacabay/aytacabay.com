@@ -28,7 +28,7 @@ Türkçe görseller mevcut `icon` ve `screenshots` alanlarında kalır. İngiliz
 
 Panel dosyaları yüklemeden önce cihazda sırayla işler. İkonlarda en uzun kenar 640 piksel ve hedef 100 KB, ekran görüntülerinde en uzun kenar 2000 piksel ve hedef 280 KB. Bunlar kaliteyi koruyan yaklaşık boyut hedefleridir. Tarayıcı WebP üretemezse saydam görseller PNG, opak görseller JPEG olarak işlenir. Uygun çözünürlükteki küçük dosya yeniden kodlandığında büyüyorsa özgün dosya korunur. Boyutlar ondalık KB olarak gösterilir.
 
-Mevcut bir uygulama için içerik dilini seçin. Görseller bölümündeki **Bu dildeki ikonu ve görselleri küçült** düğmesi yalnızca seçili dilin hedefi aşan dosyalarını işler. Önizlemeyi kontrol edip kaydedin. Önceki dosyalar Storage alanından otomatik silinmez.
+Görseller bölümündeki **Bu dildeki ikonu ve görselleri küçült** düğmesi geçici olarak devre dışıdır. Yeni yüklemelerde otomatik sıkıştırma çalışmaya devam eder. Önceki dosyalar Storage alanından otomatik silinmez.
 
 ## Yerel çalıştırma
 
