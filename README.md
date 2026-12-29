@@ -28,17 +28,13 @@ Sonra tarayıcıda:
 
 ## Veri nasıl saklanır
 
-Yayındaki kaynak ücretsiz Supabase projesindeki `site_catalog` tablosudur. Ziyaretçiler bu kaydı okur. Yönetim paneli kaydettiğinde aynı kayıt güncellenir, böylece yeni uygulamalar herkese görünür.
+Ziyaretçiler için `site_catalog` yalnızca yayımlanmış öğeleri içerir. `site_editor` taslaklar dahil tüm kataloğu tutar. Kayıt sırasında PostgreSQL tetikleyicisi iki tabloyu aynı işlemde günceller. Panelin gönderdiği sürüm eskiyse güncelleme yapılmaz.
 
-Yönetim paneline `aytac.abay@outlook.com` veya `aytacabay0@gmail.com` ile giriş yapılır. İlk seferde **İlk hesabı oluştur** kullanılır. Başka hesaplar siteyi değiştiremez.
+Yönetici izinleri `site_admins.user_id` ve Supabase Auth UUID ile belirlenir. Hesap oluşturmak yetki vermez. Kullanıcı adı sunucudaki `site-login` fonksiyonunda çözülür. Parolayı Supabase Auth doğrular. Mevcut hesapla e-posta girişi de kullanılabilir. Kayıt formu yoktur.
 
-`data/apps.json` yedek kaynaktır. Supabase okunamazsa site bu dosyayı kullanır. Depo şu an boş bir liste ile gelir: `[]`.
+`site-media` özel bir Storage alanıdır. İkon ve ekran görüntüleri kaydedilirken yüklenir. Dosya başına sınır 5 MB. Ziyaretçiler yalnızca yayındaki uygulamaların referans verdiği görselleri okuyabilir. JSON dışa aktarma dosya yollarını içerir. Tam yedek için depodaki görselleri ayrıca yedekleyin. Kullanılmayan dosyalar otomatik silinmez.
 
-Yeni ikonlar en fazla 640 piksele, ekran görüntüleri uzun kenarı en fazla 2000 piksele gelecek şekilde tarayıcıda sırayla işlenir. WebP destekleyen tarayıcılarda boyuta göre kalite ayarlanır. Görseller hâlâ JSON içine gömülür. Büyük kataloglar için depolama alanına geçilip yalnızca URL saklanması önerilir.
-
-Önizleme, açık panelin belleğindeki veriyi kullanır. Kaydedilmemiş değişiklikler sayfa yenilenince kaybolur. Yazma işlemi son okunan `updated_at` değerini kontrol eder. Panel yedek veriden kayıt yapmaz.
-
-**Erişim** — Yönetici kimliği Supabase Auth üzerinden doğrulanır. Yetkili e-postalar değişirse `js/store.js` ve Supabase yazma politikalarını birlikte güncelleyin. Mevcut okuma politikası bütün katalog satırını herkese açar. Taslaklar vitrinde gizlenir ancak API üzerinden okunabilir. Taslaklara gizli bilgi koymayın.
+Yeni kurulumda Supabase Auth kaydını kapatın ve yönetici hesabını panelde oluşturun. `supabase/schema.sql` yalnızca boş proje kurulumu içindir. `site_admins` tablosuna doğrulanmış kullanıcı UUID’si ve küçük harfli kullanıcı adını yönetici bağlantısıyla ekleyin. `site-login` işlevi oturum öncesi çalıştığı için JWT kontrolü yerine kullanıcı parolasını Supabase Auth ile doğrular. Üretim alan adını ve proje adresini değiştirdiğinizde CSP ve CORS ayarlarını güncelleyin.
 
 **Yazı tipleri** — Playpen Sans ve Manrope yerel WOFF2 dosyalarından yüklenir. Google Fonts kaynakları ve OFL lisansları `fonts/` dizinindeki lisans metinlerinde belirtilmiştir.
 

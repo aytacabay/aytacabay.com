@@ -134,7 +134,7 @@
           <button type="button" class="btn" aria-label="Arkaya taşı" data-index="${index}" data-action="1" ${index === draftShots.length - 1 ? "disabled" : ""}>→</button>
           <button type="button" class="btn" aria-label="Görseli kaldır" data-index="${index}" data-action="remove">×</button>
         </div>`;
-      row.querySelector("img").src = src;
+      AytaStore.showMedia(row.querySelector("img"), src, true);
       shotsList.appendChild(row);
     });
   }
@@ -142,8 +142,7 @@
   function setImage(id, src) {
     const image = el(id);
     image.hidden = !src;
-    if (!src) image.removeAttribute("src");
-    else if (image.getAttribute("src") !== src) image.src = src;
+    AytaStore.showMedia(image, src, true);
   }
 
   function renderIcon() {
@@ -421,7 +420,7 @@
     const copy = selectedId ? apps.map((app) => app.id === selectedId ? next : app) : [...apps, next];
     await persist(copy, () => {
       selectedId = next.id;
-      fillForm(next);
+      fillForm(apps.find((app) => app.id === selectedId));
       setStatus(next.published ? "Uygulama yayında." : "Taslak kaydedildi.");
     });
   };
@@ -518,6 +517,28 @@
     location.replace("login.html");
   };
 
+  const passwordDialog = el("password-dialog");
+  el("password-btn").onclick = () => passwordDialog.showModal();
+  el("cancel-password").onclick = () => passwordDialog.close();
+  passwordDialog.onclose = () => {
+    el("password-form").reset();
+    el("password-status").textContent = "";
+  };
+  el("password-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const passwordForm = event.target;
+    passwordForm.inert = true;
+    try {
+      await AytaStore.changePassword(el("old-password").value, el("new-password").value);
+      passwordDialog.close();
+      setStatus("Şifre değiştirildi.");
+    } catch (error) {
+      el("password-status").textContent = error.message;
+    } finally {
+      passwordForm.inert = false;
+    }
+  };
+
   async function initCatalog() {
     panel.hidden = true;
     loader.hidden = false;
@@ -525,7 +546,7 @@
       const session = await AytaStore.verifiedSession();
       if (!session) return location.replace(LOGIN_URL);
       apps = await AytaStore.fetchRemoteCatalog(session);
-      el("auth-email-label").textContent = session.email;
+      el("auth-email-label").textContent = session.username;
       showEditor(false);
       renderList();
       setStatus("");

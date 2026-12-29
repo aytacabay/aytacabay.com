@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' data: https://unoqhhhhrcwwyzlohmsw.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'self'" />
     <title>Yönetici girişi · Aytaç Abay</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="fonts/PlaypenSans.woff2" as="font" type="font/woff2" crossorigin />
@@ -19,8 +21,8 @@
 
       <form method="post" class="login-card">
         <label>
-          E-posta
-          <input id="auth-email" type="email" name="email" autocomplete="username" required />
+          Kullanıcı adı veya e-posta
+          <input id="auth-email" type="text" name="username" autocapitalize="none" spellcheck="false" autocomplete="username" required />
         </label>
         <label>
           Şifre
@@ -28,7 +30,6 @@
         </label>
         <div class="row">
           <button type="submit" class="btn btn-primary" id="auth-login-btn">Giriş yap</button>
-          <button type="button" class="btn btn-ghost" id="auth-signup-btn">İlk hesabı oluştur</button>
         </div>
         <p id="auth-status" class="form-status" role="status"></p>
       </form>
@@ -38,7 +39,7 @@
       </p>
     </main>
     <script src="js/config.js"></script>
-    <script src="js/store.js?v=2"></script>
-    <script src="js/login.js?v=2"></script>
+    <script src="js/store.js?v=3"></script>
+    <script src="js/login.js?v=3"></script>
   </body>
 </html>

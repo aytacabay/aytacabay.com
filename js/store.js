@@ -66,7 +66,7 @@
       screenshots,
       privacyPolicy: String(raw.privacyPolicy || "").trim(),
       termsOfUse: String(raw.termsOfUse || "").trim(),
-      published: raw.published === false ? false : true,
+      published: raw.published === true,
     };
   }
 
@@ -105,7 +105,7 @@
     const key = supabaseKey();
     const headers = {
       apikey: key,
-      Authorization: "Bearer " + ((session && session.access_token) || key),
+      ...(session?.access_token ? { Authorization: "Bearer " + session.access_token } : {}),
     };
     return headers;
   }
@@ -115,7 +115,6 @@
       method: "POST",
       headers: {
         apikey: supabaseKey(),
-        Authorization: "Bearer " + supabaseKey(),
         "Content-Type": "application/json",
       },
       signal: AbortSignal.timeout(15000),
@@ -128,33 +127,34 @@
     return data;
   }
 
-  async function signIn(email, password) {
-    const data = await authRequest("/auth/v1/token?grant_type=password", { email, password });
-    const session = {
-      access_token: data.access_token,
-      refresh_token: data.refresh_token,
-      email: (data.user && data.user.email) || email,
-    };
-    writeSession(session);
-    return session;
+  async function credentials(login, password) {
+    return login.includes("@")
+      ? authRequest("/auth/v1/token?grant_type=password", { email: login, password })
+      : authRequest("/functions/v1/site-login", { username: login, password });
   }
 
-  async function signUp(email, password) {
-    const data = await authRequest("/auth/v1/signup", { email, password });
-    if (data.access_token) {
-      const session = {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-        email: (data.user && data.user.email) || email,
-      };
-      writeSession(session);
-      return session;
+  async function signIn(login, password) {
+    const data = await credentials(login, password);
+    if (!data.access_token) throw new Error("Giriş yapılamadı.");
+    writeSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+  }
+
+  async function changePassword(current, password) {
+    const session = await verifiedSession();
+    if (!session) throw new Error("Yeniden giriş yapın.");
+    if (password === current || password.length < 12 || new TextEncoder().encode(password).length > 72) {
+      throw new Error("Farklı bir şifre seçin. En az 12 karakter, en çok 72 bayt kullanın.");
     }
-    throw new Error("Hesap oluşturuldu. E-posta onayından sonra giriş yapın.");
+    await signIn(session.email, current);
+    const fresh = await verifiedSession();
+    if (!fresh) throw new Error("Yeniden giriş yapın.");
+    const response = await fetch(supabaseUrl() + "/auth/v1/user", {
+      method: "PUT", headers: { ...authHeaders(fresh), "Content-Type": "application/json" },
+      body: JSON.stringify({ password, current_password: current }), signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) throw new Error("Şifre değiştirilemedi. Mevcut şifreyi ve yeni şifreyi kontrol edin.");
   }
 
-  // The trusted identity comes from Supabase Auth. RLS still controls writes.
-  const owners = ["aytac.abay@outlook.com", "aytacabay0@gmail.com"];
   let validation;
   async function verifySession() {
     const session = readSession();
@@ -179,11 +179,17 @@
     if ([401, 403].includes(response.status)) return signOut();
     if (!response.ok) throw new Error("Oturum doğrulanamadı. Tekrar deneyin.");
     const user = await response.json();
-    if (!owners.includes(user.email)) {
+    const permission = await fetch(supabaseUrl() + "/rest/v1/site_admins?select=user_id,username", {
+      headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(15000),
+    });
+    if (!permission.ok) throw new Error("Yönetici yetkisi kontrol edilemedi.");
+    const [owner] = await permission.json();
+    if (!user.id || owner?.user_id !== user.id) {
       signOut();
       throw new Error("Bu hesabın yönetim yetkisi yok.");
     }
     session.email = user.email;
+    session.username = owner.username;
     writeSession(session);
     return session;
   }
@@ -194,17 +200,89 @@
   }
 
   function signOut() {
+    const session = readSession();
     writeSession(null);
+    if (session?.access_token) {
+      fetch(supabaseUrl() + "/auth/v1/logout?scope=local", {
+        method: "POST", headers: authHeaders(session), keepalive: true,
+      }).catch(() => {});
+    }
   }
 
   function currentSession() {
     return readSession();
   }
 
+  // Catalog records contain only relative Storage keys. Never attach credentials
+  // to a URL supplied by an imported record.
+  const mediaKey = /^media\/[a-f0-9-]{36}\.(png|jpg|webp)$/;
+  const mediaCache = new Map();
+  const imageRequests = new WeakMap();
+  const bucketPath = "/storage/v1/object/";
+  const uploads = new Map();
+
+  async function showMedia(image, src, admin = false) {
+    const request = {};
+    imageRequests.set(image, request);
+    image.removeAttribute("src");
+    if (!src) return;
+    if (!mediaKey.test(src)) {
+      if (/^(?:data:image\/(?:png|jpeg|webp);base64,|https:\/\/|\/?assets\/)/i.test(src)) image.src = src;
+      return;
+    }
+    const key = (admin ? "owner:" : "visitor:") + src;
+    if (!mediaCache.has(key)) {
+      const session = admin ? readSession() : null;
+      const path = bucketPath + "authenticated/site-media/" + src.slice(6);
+      const pending = fetch(supabaseUrl() + path, {
+        headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(25000),
+      }).then(async (response) => {
+        if (!response.ok) throw new Error("Görsel alınamadı.");
+        return URL.createObjectURL(await response.blob());
+      });
+      mediaCache.set(key, pending);
+    }
+    try {
+      const url = await mediaCache.get(key);
+      if (imageRequests.get(image) === request) image.src = url;
+    } catch {
+      mediaCache.delete(key);
+      if (imageRequests.get(image) === request) image.alt = "Görsel alınamadı";
+    }
+  }
+
+  async function storeImages(catalog, session) {
+    const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+    async function upload(src) {
+      if (!src || mediaKey.test(src) || /^(https:\/\/|\/?assets\/)/i.test(src)) return src;
+      if (!/^data:image\/(png|jpeg|webp);base64,/i.test(src)) {
+        throw new Error("Geçersiz görsel. PNG, JPG veya WebP seçin.");
+      }
+      if (uploads.has(src)) return uploads.get(src);
+      const blob = await (await fetch(src)).blob();
+      if (blob.size > 5242880) throw new Error("Görsel 5 MB üzerinde. Önce küçültün.");
+      const name = crypto.randomUUID() + "." + extensions[blob.type];
+      const result = await fetch(supabaseUrl() + bucketPath + "site-media/" + name, {
+        method: "POST", headers: { ...authHeaders(session), "Content-Type": blob.type },
+        body: blob, signal: AbortSignal.timeout(45000),
+      });
+      if (!result.ok) throw new Error("Görsel yüklenemedi. Katalog değiştirilmedi.");
+      uploads.set(src, "media/" + name);
+      return "media/" + name;
+    }
+    for (const app of catalog) {
+      app.icon = await upload(app.icon);
+      for (let i = 0; i < app.screenshots.length; i++) {
+        app.screenshots[i] = await upload(app.screenshots[i]);
+      }
+    }
+  }
+
   const catalogPath = "/rest/v1/site_catalog?id=eq.1";
+  const editorPath = "/rest/v1/site_editor?id=eq.1";
   let revision;
   async function fetchRemoteCatalog(session) {
-    const response = await fetch(supabaseUrl() + catalogPath + "&select=apps,updated_at", {
+    const response = await fetch(supabaseUrl() + (session ? editorPath : catalogPath) + "&select=apps,updated_at", {
       headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) throw new Error("Uygulamalar yüklenemedi.");
@@ -233,7 +311,8 @@
     const session = await verifiedSession();
     if (!session) throw new Error("Oturum kapandı. Yeniden giriş yapın.");
     const catalog = normalizeCatalog(apps);
-    const path = catalogPath + "&select=updated_at&updated_at=eq." + encodeURIComponent(revision);
+    await storeImages(catalog, session);
+    const path = editorPath + "&select=updated_at&updated_at=eq." + encodeURIComponent(revision);
     const response = await fetch(supabaseUrl() + path, {
       method: "PATCH",
       headers: {
@@ -242,13 +321,14 @@
         Prefer: "return=representation",
       },
       signal: AbortSignal.timeout(60000),
-      body: JSON.stringify({ apps: catalog, updated_at: new Date().toISOString() }),
+      body: JSON.stringify({ apps: catalog }),
     });
     if (response.status === 413) throw new Error("Katalog sunucu sınırını aştı. Görsel sayısını azaltın.");
     if (!response.ok) throw new Error("Kayıt başarısız. Bağlantıyı ve yazma iznini kontrol edin.");
     const [row] = await response.json();
     if (!row?.updated_at) throw new Error("Katalog değişti veya yazma izni yok. Sayfayı yenileyin.");
     revision = row.updated_at;
+    uploads.clear();
     return catalog;
   }
 
@@ -298,7 +378,8 @@
     pageUrl,
     isPreviewMode,
     signIn,
-    signUp,
+    changePassword,
+    showMedia,
     signOut,
     currentSession,
   };

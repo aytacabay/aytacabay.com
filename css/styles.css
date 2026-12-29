@@ -341,3 +341,7 @@ input:focus,textarea:focus,select:focus { outline: 3px solid #ffda5480; border-c
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+#password-dialog { width: min(94vw, 430px); height: auto; }
+#password-form { display: grid; padding: 22px; gap: 16px; }
+#password-form .row { justify-content: flex-end; }

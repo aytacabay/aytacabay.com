@@ -24,7 +24,7 @@
 
   function iconMarkup(app, extraClass) {
     if (app.icon) {
-      return `<img class="app-icon ${extraClass || ""}" src="${escapeHtml(app.icon)}" alt="" />`;
+      return `<img class="app-icon ${extraClass || ""}" data-media="${escapeHtml(app.icon)}" alt="" />`;
     }
     return `<span class="app-icon app-icon-fallback ${extraClass || ""}">${escapeHtml((app.name || "?").slice(0, 1))}</span>`;
   }
@@ -129,7 +129,7 @@
     document.body.className = "";
     document.body.setAttribute("data-page", "app");
     const shots = app.screenshots
-      .map((src, i) => `<button class="shot" aria-label="Görseli büyüt ${i+1}"><img src="${escapeHtml(src)}" loading="lazy" alt="${escapeHtml(app.name)} ekran görüntüsü ${i+1}" /></button>`)
+      .map((src, i) => `<button class="shot" aria-label="Görseli büyüt ${i+1}"><img data-media="${escapeHtml(src)}" loading="lazy" alt="${escapeHtml(app.name)} ekran görüntüsü ${i+1}" /></button>`)
       .join("");
     const links = app.links
       .map(
@@ -218,5 +218,12 @@
     }
   }
 
-  render();
+  render().then(() => {
+    const preview = AytaStore.isPreviewMode() && window.parent !== window;
+    root.querySelectorAll("img[data-media]").forEach((img) => {
+      const src = img.dataset.media;
+      img.removeAttribute("data-media");
+      AytaStore.showMedia(img, src, preview);
+    });
+  });
 })();

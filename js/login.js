@@ -16,15 +16,15 @@
     panel.hidden = false;
   }
 
-  async function handleAuth(mode) {
+  async function handleAuth() {
     if (!form.reportValidity() || form.inert) return;
     form.inert = true;
     status.textContent = "Kontrol ediliyor…";
     try {
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
-      if (mode === "signup") await AytaStore.signUp(email, password);
-      else await AytaStore.signIn(email, password);
+      await AytaStore.signIn(email, password);
+      form.reset();
       status.textContent = "";
       await checkSession();
     } catch (error) {
@@ -36,8 +36,7 @@
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    handleAuth("login");
+    handleAuth();
   });
-  document.getElementById("auth-signup-btn").onclick = () => handleAuth("signup");
   checkSession();
 })();
