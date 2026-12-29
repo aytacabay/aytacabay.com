@@ -604,6 +604,103 @@
     location.replace("login.html?lang=" + I18n.lang);
   };
 
+  const profileDialog = el("profile-dialog");
+  const profileForm = el("profile-form");
+  const profileStatus = el("profile-status");
+  const profileSave = el("save-profile");
+  let profileRevision;
+  let profileDirty = false;
+  let profileSaving = false;
+  let profileLoad = 0;
+
+  function chooseProfileLanguage(code) {
+    profileForm.querySelectorAll("[data-profile-lang]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.profileLang === code));
+    });
+    profileForm.querySelectorAll("[data-profile-fields]").forEach((group) => {
+      group.hidden = group.dataset.profileFields !== code;
+    });
+    el("profile-link").href = "hakkimda.html?lang=" + code;
+  }
+
+  function updateBioLengths() {
+    for (const code of ["tr", "en"]) {
+      const field = profileForm.elements.namedItem("bio_" + code);
+      el("bio-count-" + code).textContent = field.value.length + " / " + field.maxLength;
+    }
+  }
+
+  profileForm.querySelectorAll("[data-profile-lang]").forEach((button) => {
+    button.onclick = () => chooseProfileLanguage(button.dataset.profileLang);
+  });
+  el("profile-btn").onclick = async () => {
+    const request = ++profileLoad;
+    profileRevision = null;
+    profileDirty = false;
+    profileForm.reset();
+    chooseProfileLanguage(I18n.lang);
+    profileStatus.textContent = t("Yükleniyor");
+    el("profile-fields").hidden = true;
+    profileSave.disabled = true;
+    profileDialog.showModal();
+    try {
+      const profile = await AytaStore.fetchProfile();
+      if (!profileDialog.open || request !== profileLoad) return;
+      profileRevision = profile.revision;
+      for (const input of profileForm.querySelectorAll("[name]")) input.value = profile[input.name];
+      updateBioLengths();
+      el("profile-fields").hidden = false;
+      profileStatus.textContent = "";
+    } catch {
+      if (request === profileLoad) profileStatus.textContent = t("Profil yüklenemedi.");
+    }
+  };
+  profileForm.oninput = () => {
+    profileDirty = true;
+    profileSave.disabled = false;
+    updateBioLengths();
+  };
+  function closeProfile() {
+    if (profileSaving || (profileDirty && !confirm(t("Kaydedilmemiş değişikliklerden vazgeçilsin mi?")))) return;
+    profileDirty = false;
+    profileDialog.close();
+  }
+  el("close-profile").onclick = closeProfile;
+  profileDialog.oncancel = (event) => {
+    event.preventDefault();
+    closeProfile();
+  };
+  profileForm.onsubmit = async (event) => {
+    event.preventDefault();
+    if (!profileRevision || profileSaving || !profileDirty) return;
+    const fields = {};
+    for (const input of profileForm.querySelectorAll("[name]")) {
+      fields[input.name] = input.value.trim();
+      if (input.required && !fields[input.name]) {
+        if (input.lang) chooseProfileLanguage(input.lang);
+        profileStatus.textContent = t("Zorunlu alanları doldur.");
+        input.focus();
+        return;
+      }
+    }
+    profileSaving = true;
+    profileForm.inert = true;
+    profileStatus.textContent = t("Kaydediliyor…");
+    try {
+      const saved = await AytaStore.saveProfile(fields, profileRevision);
+      profileRevision = saved.revision;
+      profileDirty = false;
+      profileSave.disabled = true;
+      profileStatus.textContent = t("Profil yayımlandı.");
+    } catch (error) {
+      profileStatus.textContent = error.message || t("Kaydedilemedi.");
+    } finally {
+      profileSaving = false;
+      profileForm.inert = false;
+      profileStatus.scrollIntoView({ block: "nearest" });
+    }
+  };
+
   const passwordDialog = el("password-dialog");
   el("password-btn").onclick = () => passwordDialog.showModal();
   el("cancel-password").onclick = () => passwordDialog.close();
@@ -654,9 +751,9 @@
     }
   }
   window.addEventListener("beforeunload", (event) => {
-    if (dirty || busy) { event.preventDefault(); event.returnValue = true; }
+    if (dirty || busy || profileDirty || profileSaving) { event.preventDefault(); event.returnValue = true; }
   });
-  window.addEventListener("pagehide", () => { panel.hidden = true; previewDialog.close(); });
+  window.addEventListener("pagehide", () => { panel.hidden = true; previewDialog.close(); profileDialog.close(); profileDirty = false; });
   window.addEventListener("pageshow", (event) => { if (event.persisted) initCatalog(); });
   I18n.onChange(() => {
     if (panel.hidden) return;

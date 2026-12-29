@@ -8,7 +8,7 @@
     <title>Yönetim · Aytaç Abay</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="fonts/PlaypenSans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/styles.css?v=5" />
+    <link rel="stylesheet" href="css/styles.css?v=8" />
   </head>
   <body class="admin-body">
     <div class="loader" role="status" aria-label="Yükleniyor"><img src="favicon.svg" alt="" width="58" height="58" /><span></span></div>
@@ -29,6 +29,10 @@
           <button type="button" class="btn btn-primary" id="new-app-btn">＋ Yeni uygulama</button>
           <ul id="app-list" class="admin-list"></ul>
           <p id="empty-list" class="muted" hidden>Henüz uygulama yok.</p>
+          <button type="button" class="btn" id="profile-btn" aria-haspopup="dialog">
+            <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+            <span>Hakkımda</span>
+          </button>
         </aside>
         <section class="admin-editor" id="editor">
           <p id="form-status" role="status"></p>
@@ -139,6 +143,41 @@
         </aside>
       </main>
     </div>
+    <dialog id="profile-dialog" aria-labelledby="profile-heading">
+      <form id="profile-form" novalidate>
+        <div class="editor-heading">
+          <h2 id="profile-heading">Hakkımda sayfası</h2>
+          <a id="profile-link" class="pick" href="hakkimda.html" target="_blank" rel="noopener">Sayfayı aç ↗</a>
+        </div>
+        <p id="profile-status" role="status"></p>
+        <div id="profile-fields" hidden>
+          <label>Ad soyad<input name="display_name" maxlength="80" required /></label>
+          <div class="content-switch" role="group" aria-label="İçerik dili">
+            <button type="button" data-profile-lang="tr"><b>TR</b><span lang="tr">Türkçe</span></button>
+            <button type="button" data-profile-lang="en"><b>EN</b><span lang="en">English</span></button>
+          </div>
+        <div data-profile-fields="tr" hidden>
+          <label>Mesleki unvan<input name="title_tr" lang="tr" maxlength="80" required /></label>
+          <label>Konum (isteğe bağlı)<input name="location_tr" lang="tr" maxlength="60" /></label>
+          <label>Kısa tanıtım <small id="bio-count-tr"></small>
+            <textarea name="bio_tr" lang="tr" maxlength="600" rows="7" required></textarea>
+          </label>
+        </div>
+        <div data-profile-fields="en" hidden>
+          <label>Mesleki unvan<input name="title_en" lang="en" maxlength="80" required /></label>
+          <label>Konum (isteğe bağlı)<input name="location_en" lang="en" maxlength="60" /></label>
+          <label>Kısa tanıtım <small id="bio-count-en"></small>
+            <textarea name="bio_en" lang="en" maxlength="600" rows="7" required></textarea>
+          </label>
+        </div>
+          <p class="muted">İki dildeki değişiklikler birlikte yayımlanır.</p>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="close-profile">Vazgeç</button>
+          <button type="submit" class="btn btn-primary" id="save-profile" disabled>Yayımla</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="password-dialog" aria-labelledby="password-title">
       <form method="post" id="password-form">
         <h2 id="password-title">Şifre değiştir</h2>
@@ -153,9 +192,9 @@
       <form method="dialog"><button class="btn">Kapat ×</button></form>
       <iframe id="preview-frame" title="Uygulama önizlemesi"></iframe>
     </dialog>
-    <script src="js/i18n.js?v=6"></script>
+    <script src="js/i18n.js?v=8"></script>
     <script src="js/config.js"></script>
-    <script src="js/store.js?v=6"></script>
-    <script src="js/admin.js?v=7"></script>
+    <script src="js/store.js?v=8"></script>
+    <script src="js/admin.js?v=8"></script>
   </body>
 </html>

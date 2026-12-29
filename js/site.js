@@ -37,6 +37,7 @@
   function home() {
     return "index.html?lang=" + I18n.lang + previewQuery();
   }
+  const aboutLink = () => `<a class="about-link" href="hakkimda.html?lang=${I18n.lang}">${t("Hakkımda")}</a>`;
   const brand = () => `<a class="brand" aria-label="${t("Uygulamalarım")}" href="${home()}"><img src="favicon.svg" width="46" alt="" />${t("Uygulamalarım")}</a>`;
   const arrow = '<svg width="25" height="22" viewBox="0 0 25 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11h20m-8-8 8 8-8 8"/></svg>';
   const decoration = `<svg class="art" viewBox="0 0 500 500" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -48,7 +49,7 @@
 
   function renderMissing(message, retry = false) {
     document.title = t("Uygulamalarım");
-    root.innerHTML = `<main class="missing"><span class="lang-slot"></span>
+    root.innerHTML = `<main class="missing"><span class="lang-slot"></span>${page === "home" ? aboutLink() : ""}
       <img src="favicon.svg" width="76" alt="" />
       <h1>${escapeHtml(message)}</h1>
       <a class="btn" href="${retry ? "" : home()}">${retry ? t("Tekrar dene") : t("Vitrine dön")}</a>
@@ -72,7 +73,7 @@
       </section>`;
     }).join("");
     const entries = apps.map((app, i) => `<button type="button" data-index="${i}">${iconMarkup(app)}${escapeHtml(app.name)}</button>`).join("");
-    root.innerHTML = `<header class="page-bar">${brand()}<span class="lang-slot"></span>
+    root.innerHTML = `<header class="page-bar showcase-nav">${brand()}${aboutLink()}<span class="lang-slot"></span>
       <details class="picker"><summary><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>${t("Tümü")}</summary>
       <div>${entries}</div></details>
     </header>

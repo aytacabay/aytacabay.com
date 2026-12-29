@@ -339,6 +339,32 @@
     }
   }
 
+  const profilePath = "/rest/v1/site_profile?id=eq.1";
+  async function fetchProfile() {
+    const result = await fetch(supabaseUrl() + profilePath, {
+      headers: authHeaders(null), cache: "no-store", signal: AbortSignal.timeout(15000),
+    });
+    if (!result.ok) throw new Error(t("Profil yüklenemedi."));
+    const [profile] = await result.json();
+    if (!profile?.revision) throw new Error(t("Profil yüklenemedi."));
+    return profile;
+  }
+
+  async function saveProfile(fields, previousRevision) {
+    const session = await verifiedSession();
+    if (!session) throw new Error(t("Oturum kapandı. Yeniden giriş yapın."));
+    const result = await fetch(supabaseUrl() + profilePath + "&revision=eq." + encodeURIComponent(previousRevision), {
+      method: "PATCH",
+      headers: { ...authHeaders(session), "Content-Type": "application/json", Prefer: "return=representation" },
+      signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({ ...fields, revision: crypto.randomUUID() }),
+    });
+    if (!result.ok) throw new Error(t("Kayıt başarısız. Bağlantıyı ve yazma iznini kontrol edin."));
+    const [saved] = await result.json();
+    if (!saved) throw new Error(t("Profil değişti veya yazma iznin yok. Metnini kopyalayıp düzenleyiciyi yeniden aç."));
+    return saved;
+  }
+
   const catalogPath = "/rest/v1/site_catalog?id=eq.1";
   const editorPath = "/rest/v1/site_editor?id=eq.1";
   let revision;
@@ -420,6 +446,8 @@
     verifiedSession,
     fetchRemoteCatalog,
     fetchPublished,
+    fetchProfile,
+    saveProfile,
     savePublished,
     loadApps,
     findApp,

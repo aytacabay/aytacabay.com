@@ -14,6 +14,14 @@ Aytaç Abay için ücretsiz, statik bir uygulama vitrini. GitHub Pages için yap
 
 Yönetim panelinde ad, kısa açıklama, hakkında metni, ikon, mağaza/indirme bağlantıları, ekran görüntüsü yükleme, gizlilik politikası ve kullanım koşulları eklenip düzenlenebilir. Uygulama silinebilir, vitrin sırası değiştirilebilir, taslak veya yayında olarak işaretlenebilir ve kaydetmeden genel sayfa önizlenebilir. Kayıttan sonra mağaza için sayfa adresleri panelde görünür. Vitrinde yalnızca yayında olan uygulamalar görünür.
 
+## Hakkımda
+
+Vitrinin üst menüsündeki **Hakkımda** bağlantısı `hakkimda.html` sayfasını açar. Dil bağlantıları `?lang=tr` ve `?lang=en` ile paylaşılabilir. Profil yalnızca kendi sayfası veya paneldeki profil düzenleyicisi açıldığında okunur.
+
+Yönetim panelindeki uygulama listesinin altında **Hakkımda** düğmesi yer alır. Ad her iki dilde ortaktır. Unvan, isteğe bağlı konum ve tanıtım her dil için ayrı düzenlenir. **Yayımla** iki dili birlikte kaydeder. Uygulama taslakları etkilenmez. Profil herkese açıktır.
+
+Yeni kurulumda `supabase/schema.sql` sonrasında `supabase/profile.sql` dosyasını bir kez çalıştırın. Bu dosya `site_profile` tablosunu ve ilk profil metinlerini ekler. Yalnızca `site_admins` üyeleri güncelleme yapabilir.
+
 ## Dil desteği
 
 `?lang=tr` veya `?lang=en` ile belirli bir dilde bağlantı paylaşılabilir. Sayfa önce bağlantıdaki dili, sonra cihazda saklanan seçimi kullanır. Bunlar yoksa İngilizce tarayıcılarda İngilizce, diğerlerinde Türkçe açılır.
