@@ -18,7 +18,9 @@ Yönetim panelinde ad, kısa açıklama, hakkında metni, ikon, mağaza/indirme 
 
 `?lang=tr` veya `?lang=en` ile belirli bir dilde bağlantı paylaşılabilir. Sayfa önce bağlantıdaki dili, sonra cihazda saklanan seçimi kullanır. Bunlar yoksa İngilizce tarayıcılarda İngilizce, diğerlerinde Türkçe açılır.
 
-Editörde **Genel** ve **Yasal metinler** alanları ana metinleri, **İngilizce** sekmesi çevirileri düzenler. Mağaza bağlantılarına ayrı bir İngilizce etiket verilebilir. Boş alanlarda ana metin gösterilir. İkonlar, görseller ve adresler ortaktır. Formdaki **Önizle** düğmesi tek uygulamayı gösterir.
+Panelin üstündeki dil düğmesi yalnızca arayüzü değiştirir. Uygulama düzenleyicisinde **İçerik dili** ile Türkçe veya İngilizce seçilir. Genel, Görseller, Yasal metinler, mağaza için sayfa adresleri ve önizleme bu seçimi izler. Her iki dil aynı kayıtla yayımlanır veya taslağa alınır. Mağaza adresi ortaktır, TR ve EN bağlantı etiketleri ayrıdır.
+
+Türkçe görseller mevcut `icon` ve `screenshots` alanlarında kalır. İngilizce ikon ve ekran görüntüleri `en.icon` ve `en.screenshots` alanlarında tutulur. İngilizce ikon ve metin alanları boşsa ana içerik kullanılır. Ekran görüntüleri her dilde bağımsızdır. İlgili dilde görsel yoksa galeri gösterilmez. Eski kurulumlarda `supabase/localized_media.sql` yalnızca yayımlanmış İngilizce görsellerin okuma kuralını ekler. Yeni kurulumlarda bu kural `schema.sql` kapsamındadır.
 
 İlk iki yayının çevirileri `data/en.json` dosyasındadır. Bu herkese açık dosyaya taslak eklemeyin. Yönetici kaydından sonra Supabase üzerindeki `en` nesnesi önceliklidir. Yeni uygulamaların çevirileri doğrudan düzenleyicide kaydedilir.
 

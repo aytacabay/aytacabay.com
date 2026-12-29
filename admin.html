@@ -8,7 +8,7 @@
     <title>Yönetim · Aytaç Abay</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="fonts/PlaypenSans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/styles.css?v=4" />
+    <link rel="stylesheet" href="css/styles.css?v=5" />
   </head>
   <body class="admin-body">
     <div class="loader" role="status" aria-label="Yükleniyor"><img src="favicon.svg" alt="" width="58" height="58" /><span></span></div>
@@ -45,12 +45,16 @@
                 <option value="published">Yayında</option>
               </select>
             </div>
+            <div class="content-meta"><strong>İçerik dili</strong><small>İki dil birlikte kaydedilir.</small></div>
+            <div class="content-switch" role="group" aria-label="İçerik dili">
+              <button type="button" data-content="tr" aria-pressed="true"><b>TR</b><span lang="tr">Türkçe</span><span class="shot-count"></span></button>
+              <button type="button" data-content="en" aria-pressed="false"><b>EN</b><span lang="en">English</span><span class="shot-count"></span></button>
+            </div>
             <nav class="tabs" aria-label="Form bölümleri">
               <button type="button" data-tab="info" aria-pressed="true">Genel</button>
-              <button type="button" data-tab="english">İngilizce</button>
               <button type="button" data-tab="media">Görseller</button>
               <button type="button" data-tab="stores">Mağaza</button>
-              <button type="button" data-tab="legal">Yasal metinler</button>
+              <button type="button" data-tab="legal" aria-label="Yasal metinler">Yasal</button>
             </nav>
             <div class="section" id="info">
               <div class="icon-row">
@@ -64,24 +68,28 @@
                   <button type="button" class="text-btn" id="remove-icon-btn" hidden>İkonu kaldır</button>
                 </div>
               </div>
-              <label>Uygulama adı<input id="field-name" name="name" required maxlength="80" placeholder="Uygulamanın adı" /></label>
-              <label>Kısa açıklama <small id="counter"></small>
-                <textarea id="field-short" name="shortDescription" rows="3" maxlength="180" placeholder="Vitrinde görünecek kısa tanıtım"></textarea>
-              </label>
-              <label>Hakkında<textarea id="field-about" name="about" rows="5" placeholder="Özellikler ve kullanım bilgileri"></textarea></label>
-            </div>
-            <div class="section" id="english" hidden>
-              <p class="muted">Boş bıraktığın alanlarda ana metin gösterilir.</p>
-              <label>İngilizce ad<input lang="en" id="en-name" maxlength="80" /></label>
-              <label>İngilizce kısa açıklama <small id="en-counter"></small>
-                <textarea lang="en" id="en-short" rows="3" maxlength="180"></textarea>
-              </label>
-              <label>İngilizce tanıtım<textarea lang="en" id="en-about" rows="5"></textarea></label>
-              <label>İngilizce gizlilik politikası<textarea lang="en" id="en-privacy" rows="7"></textarea></label>
-              <label>İngilizce kullanım koşulları<textarea lang="en" id="en-terms" rows="7"></textarea></label>
+              <p class="muted" id="icon-fallback" hidden>İngilizce ikon seçmezsen Türkçe ikon kullanılır.</p>
+              <div data-fields="tr">
+                <label>Uygulama adı<input id="field-name" lang="tr" name="name" required maxlength="80" placeholder="Uygulamanın adı" /></label>
+                <label>Kısa açıklama <small id="counter"></small>
+                  <textarea id="field-short" lang="tr" name="shortDescription" rows="3" maxlength="180" placeholder="Vitrinde görünecek kısa tanıtım"></textarea>
+                </label>
+                <label>Hakkında<textarea id="field-about" lang="tr" name="about" rows="5" placeholder="Özellikler ve kullanım bilgileri"></textarea></label>
+              </div>
+              <div data-fields="en" hidden>
+                <p class="muted">Boş bıraktığın alanlarda ana metin gösterilir.</p>
+                <label>İngilizce ad<input lang="en" id="en-name" maxlength="80" /></label>
+                <label>İngilizce kısa açıklama <small id="en-counter"></small>
+                  <textarea lang="en" id="en-short" rows="3" maxlength="180"></textarea>
+                </label>
+                <label>İngilizce tanıtım<textarea lang="en" id="en-about" rows="5"></textarea></label>
+              </div>
             </div>
             <div class="section" id="media" hidden>
-              <h2>Ekran görüntüleri</h2>
+              <div class="media-caption">
+                <h2 id="gallery-title"></h2>
+                <p class="muted" id="gallery-note"></p>
+              </div>
               <label class="upload" id="drop-zone">
                 <strong>＋ Görsel seç veya buraya bırak</strong>
                 <span>Birden fazla dosya seçebilirsin. Görseller otomatik küçültülür.</span>
@@ -92,6 +100,7 @@
             </div>
             <div class="section" id="stores" hidden>
               <h2>İndirme bağlantıları</h2>
+              <p class="muted">Bağlantı adresleri ortaktır. Etiketleri her dil için ayrı yazabilirsin.</p>
               <div id="links-list"></div>
               <button type="button" class="btn" id="add-link-btn">＋ Bağlantı ekle</button>
               <div id="store-urls" hidden>
@@ -102,8 +111,15 @@
               </div>
             </div>
             <div class="section" id="legal" hidden>
-              <label>Gizlilik politikası<textarea id="field-privacy" name="privacyPolicy" rows="10"></textarea></label>
-              <label>Kullanım koşulları<textarea id="field-terms" name="termsOfUse" rows="10"></textarea></label>
+              <div data-fields="tr">
+                <label>Gizlilik politikası<textarea lang="tr" id="field-privacy" name="privacyPolicy" rows="10"></textarea></label>
+                <label>Kullanım koşulları<textarea lang="tr" id="field-terms" name="termsOfUse" rows="10"></textarea></label>
+              </div>
+              <div data-fields="en" hidden>
+                <p class="muted">Boş bıraktığın alanlarda ana metin gösterilir.</p>
+                <label>İngilizce gizlilik politikası<textarea lang="en" id="en-privacy" rows="10"></textarea></label>
+                <label>İngilizce kullanım koşulları<textarea lang="en" id="en-terms" rows="10"></textarea></label>
+              </div>
             </div>
             <div class="editor-actions">
               <button type="button" class="text-btn" id="delete-btn">Sil</button>
@@ -113,7 +129,7 @@
           </form>
         </section>
         <aside class="preview-pane" hidden>
-          <h2>Canlı önizleme</h2>
+          <h2><span>Canlı önizleme</span> <small id="preview-lang"></small></h2>
           <div class="sample">
             <img id="sample-icon" alt="" hidden />
             <h2 id="sample-name"></h2>
@@ -137,9 +153,9 @@
       <form method="dialog"><button class="btn">Kapat ×</button></form>
       <iframe id="preview-frame" title="Uygulama önizlemesi"></iframe>
     </dialog>
-    <script src="js/i18n.js?v=4"></script>
+    <script src="js/i18n.js?v=5"></script>
     <script src="js/config.js"></script>
-    <script src="js/store.js?v=4"></script>
-    <script src="js/admin.js?v=4"></script>
+    <script src="js/store.js?v=5"></script>
+    <script src="js/admin.js?v=5"></script>
   </body>
 </html>

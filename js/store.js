@@ -41,9 +41,16 @@
     return id;
   }
 
+  function normalizeShots(raw) {
+    return Array.isArray(raw) ? raw.map((src) => String(src || "").trim()).filter(Boolean) : [];
+  }
+
   function normalizeEnglish(raw) {
-    return Object.fromEntries(["name", "shortDescription", "about", "privacyPolicy", "termsOfUse"]
-      .map((key) => [key, String(raw[key] || "").trim()]));
+    const keys = ["name", "shortDescription", "about", "privacyPolicy", "termsOfUse", "icon"];
+    return {
+      ...Object.fromEntries(keys.map((key) => [key, String(raw[key] || "").trim()])),
+      screenshots: normalizeShots(raw.screenshots),
+    };
   }
 
   // Only the two previously published listings need initial translations.
@@ -69,10 +76,11 @@
 
   function localized(app, language = I18n.lang) {
     if (language !== "en") return app;
-    const overrides = Object.fromEntries(Object.entries(normalizeEnglish(app.en || {}))
-      .filter(([, value]) => value));
+    // Text and the app icon can inherit the original. Never mix screenshot languages.
+    const { screenshots, ...fields } = normalizeEnglish(app.en || {});
+    const overrides = Object.fromEntries(Object.entries(fields).filter(([, value]) => value));
     return {
-      ...app, ...overrides,
+      ...app, ...overrides, screenshots,
       links: app.links.map((link) => ({ ...link, label: link.labelEn || link.label })),
     };
   }
@@ -88,9 +96,7 @@
           }))
           .filter((link) => link.label && /^https?:\/\//i.test(link.url))
       : [];
-    const screenshots = Array.isArray(raw.screenshots)
-      ? raw.screenshots.map((src) => String(src || "").trim()).filter(Boolean)
-      : [];
+    const screenshots = normalizeShots(raw.screenshots);
     const about = String(raw.about || raw.detailedDescription || "").trim();
 
     return {
@@ -310,9 +316,12 @@
       return "media/" + name;
     }
     for (const app of catalog) {
-      app.icon = await upload(app.icon);
-      for (let i = 0; i < app.screenshots.length; i++) {
-        app.screenshots[i] = await upload(app.screenshots[i]);
+      for (const media of [app, app.en]) {
+        if (!media) continue;
+        media.icon = await upload(media.icon);
+        for (let i = 0; i < media.screenshots.length; i++) {
+          media.screenshots[i] = await upload(media.screenshots[i]);
+        }
       }
     }
   }

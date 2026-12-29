@@ -21,12 +21,25 @@
   let apps = [];
   let selectedId = null;
   let draftLinks = [];
-  let draftShots = [];
-  let draftIcon = "";
+  let draftMedia;
+  let language = "tr";
   const englishFields = { name: "name", shortDescription: "short", about: "about", privacyPolicy: "privacy", termsOfUse: "terms" };
-  function contentLanguage() {
-    return el("english").hidden ? I18n.lang : "en";
+  function selectLanguage(next) {
+    language = next;
+    form.querySelectorAll("[data-content]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.content === language));
+    });
+    form.querySelectorAll("[data-fields]").forEach((group) => {
+      group.hidden = group.dataset.fields !== language;
+    });
+    renderStoreUrls(selectedId);
+    refreshPreview();
+    updateMedia();
   }
+
+  form.querySelectorAll("[data-content]").forEach((button) => {
+    button.onclick = () => selectLanguage(button.dataset.content);
+  });
 
   function setStatus(message) {
     statusEl.textContent = message || "";
@@ -120,8 +133,8 @@
       const row = document.createElement("div");
       row.className = "link-item";
       row.innerHTML = `
-        <div class="link-fields"><input aria-label="${t("Bağlantı adı")}" data-link-label="${index}" placeholder="${t("Etiket, örn. App Store")}" value="${escapeAttr(link.label)}" />
-        <input lang="en" aria-label="${t("İngilizce bağlantı adı")}" data-link-en="${index}" placeholder="${t("İngilizce etiket (isteğe bağlı)")}" value="${escapeAttr(link.labelEn)}" /></div>
+        <div class="link-fields"><label>TR<input lang="tr" aria-label="${t("Bağlantı adı")}" data-link-label="${index}" placeholder="${t("Etiket, örn. App Store")}" value="${escapeAttr(link.label)}" /></label>
+        <label>EN<input lang="en" aria-label="${t("İngilizce bağlantı adı")}" data-link-en="${index}" placeholder="${t("İngilizce etiket (isteğe bağlı)")}" value="${escapeAttr(link.labelEn)}" /></label></div>
         <input type="url" aria-label="${t("Bağlantı adresi")}" data-link-url="${index}" placeholder="https://" value="${escapeAttr(link.url)}" />
         <button type="button" class="btn btn-ghost" data-remove-link="${index}">${t("Kaldır")}</button>`;
       linksList.appendChild(row);
@@ -130,14 +143,16 @@
 
   function renderShots() {
     shotsList.innerHTML = "";
-    draftShots.forEach((src, index) => {
+    const shots = draftMedia[language].screenshots;
+    shots.forEach((src, index) => {
       const row = document.createElement("div");
       row.className = "shot-item";
       row.innerHTML = `
-        <img alt="${t("Ekran görüntüsü")} ${index + 1}" loading="lazy" />
+        <div class="shot-thumb"><img alt="${t("Ekran görüntüsü")} ${index + 1}" loading="lazy" />
+          <span>${language.toUpperCase()} · ${index + 1}</span></div>
         <div class="row">
           <button type="button" class="btn" aria-label="${t("Öne taşı")}" data-index="${index}" data-action="-1" ${index === 0 ? "disabled" : ""}>←</button>
-          <button type="button" class="btn" aria-label="${t("Arkaya taşı")}" data-index="${index}" data-action="1" ${index === draftShots.length - 1 ? "disabled" : ""}>→</button>
+          <button type="button" class="btn" aria-label="${t("Arkaya taşı")}" data-index="${index}" data-action="1" ${index === shots.length - 1 ? "disabled" : ""}>→</button>
           <button type="button" class="btn" aria-label="${t("Görseli kaldır")}" data-index="${index}" data-action="remove">×</button>
         </div>`;
       AytaStore.showMedia(row.querySelector("img"), src, true);
@@ -152,9 +167,11 @@
   }
 
   function renderIcon() {
-    setImage("icon-image", draftIcon);
-    el("icon-plus").hidden = !!draftIcon;
-    el("remove-icon-btn").hidden = !draftIcon;
+    const { icon } = draftMedia[language];
+    setImage("icon-image", icon);
+    el("icon-plus").hidden = !!icon;
+    el("remove-icon-btn").hidden = !icon;
+    el("icon-fallback").hidden = language !== "en" || !!icon;
   }
 
   function collectLinks() {
@@ -173,11 +190,13 @@
         name: document.getElementById("field-name").value,
         shortDescription: document.getElementById("field-short").value,
         about: document.getElementById("field-about").value,
-        icon: draftIcon,
+        ...draftMedia.tr,
         links: collectLinks(),
-        en: Object.fromEntries(Object.entries(englishFields).map(([key, suffix]) =>
-          [key, el("en-" + suffix).value])),
-        screenshots: draftShots,
+        en: {
+          ...draftMedia.en,
+          ...Object.fromEntries(Object.entries(englishFields).map(([key, suffix]) =>
+            [key, el("en-" + suffix).value])),
+        },
         privacyPolicy: document.getElementById("field-privacy").value,
         termsOfUse: document.getElementById("field-terms").value,
         published: document.getElementById("field-published").value === "published",
@@ -188,7 +207,7 @@
   }
 
   function absolutePageUrl(page, id) {
-    return new URL(AytaStore.pageUrl(page, id) + "&lang=" + I18n.lang, location.href).href;
+    return new URL(AytaStore.pageUrl(page, id) + "&lang=" + language, location.href).href;
   }
 
   function renderStoreUrls(id) {
@@ -206,7 +225,7 @@
   function refreshPreview() {
     const description = el("field-short").value;
     el("counter").textContent = description.length + " / 180";
-    const english = contentLanguage() === "en";
+    const english = language === "en";
     el("en-counter").textContent = el("en-short").value.length + " / 180";
     el("sample-name").textContent = (english && el("en-name").value.trim()) || el("field-name").value || t("Uygulama adı");
     el("sample-short").textContent = (english && el("en-short").value.trim()) || description;
@@ -214,11 +233,24 @@
   }
 
   function updateMedia() {
+    const { icon, screenshots } = draftMedia[language];
+    const english = language === "en";
+    form.querySelectorAll("[data-content]").forEach((button) => {
+      const count = draftMedia[button.dataset.content].screenshots.length;
+      const badge = button.querySelector(".shot-count");
+      badge.textContent = count;
+      badge.title = t("Ekran görüntüleri");
+      badge.setAttribute("aria-label", badge.title + " " + count);
+    });
+    el("preview-lang").textContent = language.toUpperCase();
+    el("gallery-title").textContent = english ? t("İngilizce ekran görüntüleri") : t("Türkçe ekran görüntüleri");
+    el("gallery-note").textContent = english ? t("Bu görseller yalnızca İngilizce sayfada gösterilir.") : t("Bu görseller yalnızca Türkçe sayfada gösterilir.");
+    el("shot-file").setAttribute("aria-label", el("gallery-title").textContent);
     renderIcon();
     renderShots();
-    el("optimize-media").hidden = ![draftIcon, ...draftShots].some(isLargeImage);
-    setImage("sample-icon", draftIcon);
-    setImage("sample-shot", draftShots[0]);
+    el("optimize-media").hidden = ![icon, ...screenshots].some(isLargeImage);
+    setImage("sample-icon", icon || draftMedia.tr.icon);
+    setImage("sample-shot", screenshots[0]);
   }
 
   function showTab(id) {
@@ -240,9 +272,9 @@
     if (!visible) selectedId = null;
   }
 
-  function fillForm(app) {
+  function fillForm(app, keepView = false) {
     showEditor(true);
-    showTab("info");
+    if (!keepView) showTab("info");
     el("editor-title").textContent = app.id ? t("Uygulamayı düzenle") : t("Yeni uygulama");
     el("delete-btn").textContent = app.id ? t("Sil") : t("Vazgeç");
     document.getElementById("field-id").value = app.id || "";
@@ -256,14 +288,14 @@
       el("en-" + suffix).value = app.en?.[key] || "";
     }
     draftLinks = (app.links || []).map((link) => ({ ...link }));
-    draftShots = (app.screenshots || []).slice();
-    draftIcon = app.icon || "";
+    draftMedia = {
+      tr: { icon: app.icon || "", screenshots: [...(app.screenshots || [])] },
+      en: { icon: app.en?.icon || "", screenshots: [...(app.en?.screenshots || [])] },
+    };
     if (!draftLinks.length) draftLinks.push({ label: "", url: "" });
     renderLinks();
-    updateMedia();
-    renderStoreUrls(app.id);
+    selectLanguage(keepView ? language : "tr");
     setStatus("");
-    refreshPreview();
   }
 
   function selectApp(id) {
@@ -347,7 +379,8 @@
     lock(true);
     let saved = 0;
     try {
-      const sources = [draftIcon, ...draftShots];
+      const media = draftMedia[language];
+      const sources = [media.icon, ...media.screenshots];
       for (const [i, src] of sources.entries()) {
         if (!isLargeImage(src, i)) continue;
         setStatus(t("Görseller küçültülüyor…"));
@@ -359,7 +392,7 @@
         }
       }
       if (!saved) return setStatus(t("Görseller zaten uygun boyutta."));
-      [draftIcon, ...draftShots] = sources;
+      [media.icon, ...media.screenshots] = sources;
       dirty = true;
       updateMedia();
       setStatus(I18n.lang === "en"
@@ -375,14 +408,15 @@
   async function upload(files, icon) {
     if (busy || !files.length) return;
     lock(true);
+    const media = draftMedia[language];
     const errors = [];
     try {
       for (const [i, file] of files.entries()) {
         setStatus(`${t("Görsel hazırlanıyor")} · ${i + 1} / ${files.length}`);
         try {
           const src = await optimizeImage(file, icon);
-          if (icon) draftIcon = src;
-          else draftShots.push(src);
+          if (icon) media.icon = src;
+          else media.screenshots.push(src);
           dirty = true;
         } catch {
           errors.push(file.name);
@@ -415,6 +449,11 @@
   }
 
   form.addEventListener("invalid", (event) => {
+    const group = event.target.closest("[data-fields]");
+    if (group?.hidden) {
+      selectLanguage(group.dataset.fields);
+      setStatus(t("Önce Türkçe uygulama adını gir."));
+    }
     const section = event.target.closest(".section");
     if (section) showTab(section.id);
   }, true);
@@ -423,6 +462,7 @@
     event.preventDefault();
     const next = readFormApp();
     if (!next.name) {
+      selectLanguage("tr");
       showTab("info");
       el("field-name").focus();
       return setStatus(t("Uygulama adı gerekli."));
@@ -436,7 +476,7 @@
     const copy = selectedId ? apps.map((app) => app.id === selectedId ? next : app) : [...apps, next];
     await persist(copy, () => {
       selectedId = next.id;
-      fillForm(apps.find((app) => app.id === selectedId));
+      fillForm(apps.find((app) => app.id === selectedId), true);
       setStatus(next.published ? t("Uygulama yayında.") : t("Taslak kaydedildi."));
     });
   };
@@ -464,20 +504,21 @@
     const button = event.target.closest("[data-action]");
     if (!button) return;
     const index = Number(button.dataset.index);
-    const [src] = draftShots.splice(index, 1);
-    if (button.dataset.action !== "remove") draftShots.splice(index + Number(button.dataset.action), 0, src);
+    const shots = draftMedia[language].screenshots;
+    const [src] = shots.splice(index, 1);
+    if (button.dataset.action !== "remove") shots.splice(index + Number(button.dataset.action), 0, src);
     dirty = true;
     updateMedia();
   };
   el("remove-icon-btn").onclick = () => {
-    draftIcon = "";
+    draftMedia[language].icon = "";
     dirty = true;
     updateMedia();
   };
 
   function preview(app) {
     window.AytaPreview = [app];
-    previewFrame.src = AytaStore.pageUrl("uygulama.html", app.id) + "&onizleme=1&lang=" + contentLanguage();
+    previewFrame.src = AytaStore.pageUrl("uygulama.html", app.id) + "&onizleme=1&lang=" + language;
     previewDialog.showModal();
   }
   previewDialog.onclose = () => {
@@ -486,7 +527,12 @@
   };
   el("preview-btn").onclick = () => {
     const app = readFormApp();
-    if (!app.name) return setStatus(t("Önizlemek için uygulama adı gerekli."));
+    if (!app.name) {
+      selectLanguage("tr");
+      showTab("info");
+      el("field-name").focus();
+      return setStatus(t("Önce Türkçe uygulama adını gir."));
+    }
     preview(app);
   };
   el("delete-btn").onclick = () => {
@@ -569,9 +615,7 @@
     if (form.hidden) return;
     draftLinks = collectLinks();
     renderLinks();
-    renderShots();
-    renderStoreUrls(selectedId);
-    refreshPreview();
+    selectLanguage(language);
     el("editor-title").textContent = selectedId ? t("Uygulamayı düzenle") : t("Yeni uygulama");
     el("delete-btn").textContent = selectedId ? t("Sil") : t("Vazgeç");
     setStatus("");
