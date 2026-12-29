@@ -30,11 +30,11 @@ Sonra tarayıcıda:
 
 Ziyaretçiler için `site_catalog` yalnızca yayımlanmış öğeleri içerir. `site_editor` taslaklar dahil tüm kataloğu tutar. Kayıt sırasında PostgreSQL tetikleyicisi iki tabloyu aynı işlemde günceller. Panelin gönderdiği sürüm eskiyse güncelleme yapılmaz.
 
-Yönetici izinleri `site_admins.user_id` ve Supabase Auth UUID ile belirlenir. Hesap oluşturmak yetki vermez. Kullanıcı adı sunucudaki `site-login` fonksiyonunda çözülür. Parolayı Supabase Auth doğrular. Mevcut hesapla e-posta girişi de kullanılabilir. Kayıt formu yoktur.
+Yönetici izinleri `site_admins.user_id` ve Supabase Auth UUID ile belirlenir. Hesap oluşturmak yetki vermez. Kullanıcı adı sunucudaki `site-login` fonksiyonunda çözülür. Parolayı Supabase Auth doğrular. Mevcut hesapla e-posta girişi de kullanılabilir. Kayıt formu yoktur. Canlı projedeki `site_invitation_only` tetikleyicisi davetsiz kullanıcı oluşturma işlemlerini reddeder. Mevcut hesapların girişi ve şifre değişikliği çalışmaya devam eder. Bir davet tek başına yönetici yetkisi vermez.
 
 `site-media` özel bir Storage alanıdır. İkon ve ekran görüntüleri kaydedilirken yüklenir. Dosya başına sınır 5 MB. Ziyaretçiler yalnızca yayındaki uygulamaların referans verdiği görselleri okuyabilir. JSON dışa aktarma dosya yollarını içerir. Tam yedek için depodaki görselleri ayrıca yedekleyin. Kullanılmayan dosyalar otomatik silinmez.
 
-Yeni kurulumda Supabase Auth kaydını kapatın ve yönetici hesabını panelde oluşturun. `supabase/schema.sql` yalnızca boş proje kurulumu içindir. `site_admins` tablosuna doğrulanmış kullanıcı UUID’si ve küçük harfli kullanıcı adını yönetici bağlantısıyla ekleyin. `site-login` işlevi oturum öncesi çalıştığı için JWT kontrolü yerine kullanıcı parolasını Supabase Auth ile doğrular. Üretim alan adını ve proje adresini değiştirdiğinizde CSP ve CORS ayarlarını güncelleyin.
+Yeni kurulumda Supabase Auth kaydını kapatın ve yönetici hesabını panelde oluşturun. `supabase/schema.sql` yalnızca boş proje kurulumu içindir. `site_admins` tablosuna doğrulanmış kullanıcı UUID’si ve küçük harfli kullanıcı adını yönetici bağlantısıyla ekleyin. Yönetici girişi doğrulandıktan sonra `supabase/registration.sql` dosyasını bir kez çalıştırın. Bu kural projenin tamamı için geçerlidir. `site-login` işlevi oturum öncesi çalıştığı için JWT kontrolü yerine kullanıcı parolasını Supabase Auth ile doğrular. Üretim alan adını ve proje adresini değiştirdiğinizde CSP ve CORS ayarlarını güncelleyin.
 
 **Yazı tipleri** — Playpen Sans ve Manrope yerel WOFF2 dosyalarından yüklenir. Google Fonts kaynakları ve OFL lisansları `fonts/` dizinindeki lisans metinlerinde belirtilmiştir.
 
