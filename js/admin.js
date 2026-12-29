@@ -1,5 +1,6 @@
 (function () {
-  const LOGIN_URL = "login.html?return=admin.html";
+  const { t } = I18n;
+  const LOGIN_URL = "login.html?lang=" + I18n.lang;
 
   const el = (id) => document.getElementById(id);
   const panel = document.querySelector(".admin-shell");
@@ -22,6 +23,10 @@
   let draftLinks = [];
   let draftShots = [];
   let draftIcon = "";
+  const englishFields = { name: "name", shortDescription: "short", about: "about", privacyPolicy: "privacy", termsOfUse: "terms" };
+  function contentLanguage() {
+    return el("english").hidden ? I18n.lang : "en";
+  }
 
   function setStatus(message) {
     statusEl.textContent = message || "";
@@ -41,20 +46,20 @@
   async function persist(nextApps, done) {
     if (busy) return;
     lock(true);
-    setStatus("Kaydediliyor…");
+    setStatus(t("Kaydediliyor…"));
     try {
       apps = await AytaStore.savePublished(nextApps);
       done();
       renderList();
     } catch (error) {
-      setStatus(error.message || "Kaydedilemedi.");
+      setStatus(error.message || t("Kaydedilemedi."));
     } finally {
       lock(false);
     }
   }
 
   function canDiscard() {
-    return !busy && (!dirty || confirm("Kaydedilmemiş değişikliklerden vazgeçilsin mi?"));
+    return !busy && (!dirty || confirm(t("Kaydedilmemiş değişikliklerden vazgeçilsin mi?")));
   }
 
   function escapeAttr(value) {
@@ -73,7 +78,7 @@
       const select = document.createElement("button");
       select.type = "button";
       select.className = "app-select";
-      select.innerHTML = `<strong>${escapeAttr(app.name)}</strong><span class="status-pill ${app.published ? "" : "is-draft"}">${app.published ? "Yayında" : "Taslak"}</span>`;
+      select.innerHTML = `<strong>${escapeAttr(app.name)}</strong><span class="status-pill ${app.published ? "" : "is-draft"}">${app.published ? t("Yayında") : t("Taslak")}</span>`;
       if (app.id === selectedId) select.setAttribute("aria-current", "true");
       select.addEventListener("click", () => selectApp(app.id));
 
@@ -81,7 +86,7 @@
       up.type = "button";
       up.className = "btn btn-ghost btn-small";
       up.textContent = "↑";
-      up.title = "Yukarı taşı";
+      up.title = t("Yukarı taşı");
       up.disabled = index === 0;
       up.addEventListener("click", () => moveApp(index, -1));
 
@@ -89,7 +94,7 @@
       down.type = "button";
       down.className = "btn btn-ghost btn-small";
       down.textContent = "↓";
-      down.title = "Aşağı taşı";
+      down.title = t("Aşağı taşı");
       down.disabled = index === apps.length - 1;
       down.addEventListener("click", () => moveApp(index, 1));
 
@@ -106,7 +111,7 @@
     const copy = apps.slice();
     const [item] = copy.splice(index, 1);
     copy.splice(next, 0, item);
-    await persist(copy, () => setStatus("Vitrin sırası güncellendi."));
+    await persist(copy, () => setStatus(t("Vitrin sırası güncellendi.")));
   }
 
   function renderLinks() {
@@ -115,9 +120,10 @@
       const row = document.createElement("div");
       row.className = "link-item";
       row.innerHTML = `
-        <input aria-label="Bağlantı adı" data-link-label="${index}" placeholder="Etiket, örn. App Store" value="${escapeAttr(link.label)}" />
-        <input type="url" aria-label="Bağlantı adresi" data-link-url="${index}" placeholder="https://" value="${escapeAttr(link.url)}" />
-        <button type="button" class="btn btn-ghost" data-remove-link="${index}">Kaldır</button>`;
+        <div class="link-fields"><input aria-label="${t("Bağlantı adı")}" data-link-label="${index}" placeholder="${t("Etiket, örn. App Store")}" value="${escapeAttr(link.label)}" />
+        <input lang="en" aria-label="${t("İngilizce bağlantı adı")}" data-link-en="${index}" placeholder="${t("İngilizce etiket (isteğe bağlı)")}" value="${escapeAttr(link.labelEn)}" /></div>
+        <input type="url" aria-label="${t("Bağlantı adresi")}" data-link-url="${index}" placeholder="https://" value="${escapeAttr(link.url)}" />
+        <button type="button" class="btn btn-ghost" data-remove-link="${index}">${t("Kaldır")}</button>`;
       linksList.appendChild(row);
     });
   }
@@ -128,11 +134,11 @@
       const row = document.createElement("div");
       row.className = "shot-item";
       row.innerHTML = `
-        <img alt="Ekran görüntüsü ${index + 1}" loading="lazy" />
+        <img alt="${t("Ekran görüntüsü")} ${index + 1}" loading="lazy" />
         <div class="row">
-          <button type="button" class="btn" aria-label="Öne taşı" data-index="${index}" data-action="-1" ${index === 0 ? "disabled" : ""}>←</button>
-          <button type="button" class="btn" aria-label="Arkaya taşı" data-index="${index}" data-action="1" ${index === draftShots.length - 1 ? "disabled" : ""}>→</button>
-          <button type="button" class="btn" aria-label="Görseli kaldır" data-index="${index}" data-action="remove">×</button>
+          <button type="button" class="btn" aria-label="${t("Öne taşı")}" data-index="${index}" data-action="-1" ${index === 0 ? "disabled" : ""}>←</button>
+          <button type="button" class="btn" aria-label="${t("Arkaya taşı")}" data-index="${index}" data-action="1" ${index === draftShots.length - 1 ? "disabled" : ""}>→</button>
+          <button type="button" class="btn" aria-label="${t("Görseli kaldır")}" data-index="${index}" data-action="remove">×</button>
         </div>`;
       AytaStore.showMedia(row.querySelector("img"), src, true);
       shotsList.appendChild(row);
@@ -154,6 +160,7 @@
   function collectLinks() {
     return draftLinks.map((_, index) => ({
       label: (linksList.querySelector(`[data-link-label="${index}"]`) || {}).value || "",
+      labelEn: linksList.querySelector(`[data-link-en="${index}"]`).value,
       url: (linksList.querySelector(`[data-link-url="${index}"]`) || {}).value || "",
     }));
   }
@@ -168,6 +175,8 @@
         about: document.getElementById("field-about").value,
         icon: draftIcon,
         links: collectLinks(),
+        en: Object.fromEntries(Object.entries(englishFields).map(([key, suffix]) =>
+          [key, el("en-" + suffix).value])),
         screenshots: draftShots,
         privacyPolicy: document.getElementById("field-privacy").value,
         termsOfUse: document.getElementById("field-terms").value,
@@ -179,7 +188,7 @@
   }
 
   function absolutePageUrl(page, id) {
-    return new URL(AytaStore.pageUrl(page, id), location.href).href;
+    return new URL(AytaStore.pageUrl(page, id) + "&lang=" + I18n.lang, location.href).href;
   }
 
   function renderStoreUrls(id) {
@@ -197,9 +206,11 @@
   function refreshPreview() {
     const description = el("field-short").value;
     el("counter").textContent = description.length + " / 180";
-    el("sample-name").textContent = el("field-name").value || "Uygulama adı";
-    el("sample-short").textContent = description;
-    el("save-btn").textContent = el("field-published").value === "draft" ? "Taslağı kaydet" : "Yayımla";
+    const english = contentLanguage() === "en";
+    el("en-counter").textContent = el("en-short").value.length + " / 180";
+    el("sample-name").textContent = (english && el("en-name").value.trim()) || el("field-name").value || t("Uygulama adı");
+    el("sample-short").textContent = (english && el("en-short").value.trim()) || description;
+    el("save-btn").textContent = el("field-published").value === "draft" ? t("Taslağı kaydet") : t("Yayımla");
   }
 
   function updateMedia() {
@@ -218,7 +229,7 @@
   }
 
   form.querySelectorAll("[data-tab]").forEach((tab) => {
-    tab.onclick = () => showTab(tab.dataset.tab);
+    tab.onclick = () => { showTab(tab.dataset.tab); refreshPreview(); };
   });
 
   function showEditor(visible) {
@@ -232,8 +243,8 @@
   function fillForm(app) {
     showEditor(true);
     showTab("info");
-    el("editor-title").textContent = app.id ? "Uygulamayı düzenle" : "Yeni uygulama";
-    el("delete-btn").textContent = app.id ? "Sil" : "Vazgeç";
+    el("editor-title").textContent = app.id ? t("Uygulamayı düzenle") : t("Yeni uygulama");
+    el("delete-btn").textContent = app.id ? t("Sil") : t("Vazgeç");
     document.getElementById("field-id").value = app.id || "";
     document.getElementById("field-name").value = app.name || "";
     document.getElementById("field-short").value = app.shortDescription || "";
@@ -241,6 +252,9 @@
     document.getElementById("field-privacy").value = app.privacyPolicy || "";
     document.getElementById("field-terms").value = app.termsOfUse || "";
     document.getElementById("field-published").value = app.published === false ? "draft" : "published";
+    for (const [key, suffix] of Object.entries(englishFields)) {
+      el("en-" + suffix).value = app.en?.[key] || "";
+    }
     draftLinks = (app.links || []).map((link) => ({ ...link }));
     draftShots = (app.screenshots || []).slice();
     draftIcon = app.icon || "";
@@ -292,7 +306,7 @@
 
   // Encode sequentially so a batch of camera photos only needs one canvas.
   async function optimizeImage(file, icon) {
-    if (!file.type.startsWith("image/")) throw new Error("Görsel dosyası seçin.");
+    if (!file.type.startsWith("image/")) throw new Error(t("Görsel dosyası seçin."));
     const image = new Image();
     const url = URL.createObjectURL(file);
     const canvas = document.createElement("canvas");
@@ -336,7 +350,7 @@
       const sources = [draftIcon, ...draftShots];
       for (const [i, src] of sources.entries()) {
         if (!isLargeImage(src, i)) continue;
-        setStatus("Görseller küçültülüyor…");
+        setStatus(t("Görseller küçültülüyor…"));
         const blob = await (await fetch(src)).blob();
         const smaller = await optimizeImage(blob, i === 0);
         if (smaller.length < src.length) {
@@ -344,13 +358,15 @@
           sources[i] = smaller;
         }
       }
-      if (!saved) return setStatus("Görseller zaten uygun boyutta.");
+      if (!saved) return setStatus(t("Görseller zaten uygun boyutta."));
       [draftIcon, ...draftShots] = sources;
       dirty = true;
       updateMedia();
-      setStatus(`Kayıt boyutu ${Math.ceil(saved / 1024)} KB azaldı. Önizlemeyi kontrol edip kaydet.`);
+      setStatus(I18n.lang === "en"
+        ? `Reduced by ${Math.ceil(saved / 1024)} KB. Check the preview and save.`
+        : `Kayıt boyutu ${Math.ceil(saved / 1024)} KB azaldı. Önizlemeyi kontrol edip kaydet.`);
     } catch {
-      setStatus("Görseller küçültülemedi. Mevcut dosyalar korundu.");
+      setStatus(t("Görseller küçültülemedi. Mevcut dosyalar korundu."));
     } finally {
       lock(false);
     }
@@ -362,7 +378,7 @@
     const errors = [];
     try {
       for (const [i, file] of files.entries()) {
-        setStatus(`Görsel hazırlanıyor · ${i + 1} / ${files.length}`);
+        setStatus(`${t("Görsel hazırlanıyor")} · ${i + 1} / ${files.length}`);
         try {
           const src = await optimizeImage(file, icon);
           if (icon) draftIcon = src;
@@ -373,7 +389,7 @@
         }
       }
       updateMedia();
-      setStatus(errors.length ? "Okunamadı. PNG, JPG veya WebP deneyin — " + errors.join(", ") : "Görseller hazır. Değişiklikleri kaydetmeyi unutma.");
+      setStatus(errors.length ? t("Okunamadı. PNG, JPG veya WebP deneyin —") + " " + errors.join(", ") : t("Görseller hazır. Değişiklikleri kaydetmeyi unutma."));
     } finally {
       lock(false);
     }
@@ -409,19 +425,19 @@
     if (!next.name) {
       showTab("info");
       el("field-name").focus();
-      return setStatus("Uygulama adı gerekli.");
+      return setStatus(t("Uygulama adı gerekli."));
     }
-    const invalid = collectLinks().some(({label, url}) =>
-      (label.trim() || url.trim()) && (!label.trim() || !/^https?:\/\//i.test(url.trim())));
+    const invalid = collectLinks().some(({label, labelEn, url}) =>
+      (label.trim() || labelEn.trim() || url.trim()) && (!label.trim() || !/^https?:\/\//i.test(url.trim())));
     if (invalid) {
       showTab("stores");
-      return setStatus("Bağlantı adını ve http veya https ile başlayan adresi girin.");
+      return setStatus(t("Bağlantı adını ve http veya https ile başlayan adresi girin."));
     }
     const copy = selectedId ? apps.map((app) => app.id === selectedId ? next : app) : [...apps, next];
     await persist(copy, () => {
       selectedId = next.id;
       fillForm(apps.find((app) => app.id === selectedId));
-      setStatus(next.published ? "Uygulama yayında." : "Taslak kaydedildi.");
+      setStatus(next.published ? t("Uygulama yayında.") : t("Taslak kaydedildi."));
     });
   };
 
@@ -460,18 +476,17 @@
   };
 
   function preview(app) {
-    window.AytaPreview = app ? [app, ...apps.filter((item) => item.id !== app.id)] : apps;
-    previewFrame.src = app ? AytaStore.pageUrl("uygulama.html", app.id) + "&onizleme=1" : "index.html?onizleme=1";
+    window.AytaPreview = [app];
+    previewFrame.src = AytaStore.pageUrl("uygulama.html", app.id) + "&onizleme=1&lang=" + contentLanguage();
     previewDialog.showModal();
   }
   previewDialog.onclose = () => {
     previewFrame.removeAttribute("src");
     delete window.AytaPreview;
   };
-  el("catalog-preview").onclick = () => preview();
   el("preview-btn").onclick = () => {
     const app = readFormApp();
-    if (!app.name) return setStatus("Önizlemek için uygulama adı gerekli.");
+    if (!app.name) return setStatus(t("Önizlemek için uygulama adı gerekli."));
     preview(app);
   };
   el("delete-btn").onclick = () => {
@@ -480,41 +495,18 @@
         showEditor(false);
         setStatus("");
       }
-    } else if (confirm("Uygulama ve tüm içerikleri silinsin mi?")) {
+    } else if (confirm(t("Uygulama ve tüm içerikleri silinsin mi?"))) {
       persist(apps.filter((app) => app.id !== selectedId), () => {
         showEditor(false);
-        setStatus("Uygulama silindi.");
+        setStatus(t("Uygulama silindi."));
       });
     }
   };
-  el("export-btn").onclick = () => AytaStore.downloadJson(apps);
-  el("import-btn").onclick = () => el("import-file").click();
-  el("import-file").onchange = async (event) => {
-    const file = event.target.files[0];
-    event.target.value = "";
-    if (!file || !canDiscard()) return;
-    try {
-      const raw = JSON.parse(await file.text());
-      const list = Array.isArray(raw) ? raw : raw.apps;
-      const next = AytaStore.normalizeCatalog(list);
-      if (!next.length || next.length !== list.length || new Set(next.map((a) => a.id)).size !== next.length) {
-        throw new Error();
-      }
-      if (!confirm(`Mevcut katalog ${next.length} uygulamayla değiştirilsin mi?`)) return;
-      await persist(next, () => {
-        showEditor(false);
-        setStatus("İçe aktarıldı.");
-      });
-    } catch {
-      setStatus("Geçerli bir uygulama listesi seçin.");
-    }
-  };
-  el("reset-btn").onclick = () => { if (canDiscard()) initCatalog(); };
   el("auth-logout-btn").onclick = () => {
     if (!canDiscard()) return;
     panel.hidden = true;
     AytaStore.signOut();
-    location.replace("login.html");
+    location.replace("login.html?lang=" + I18n.lang);
   };
 
   const passwordDialog = el("password-dialog");
@@ -531,7 +523,7 @@
     try {
       await AytaStore.changePassword(el("old-password").value, el("new-password").value);
       passwordDialog.close();
-      setStatus("Şifre değiştirildi.");
+      setStatus(t("Şifre değiştirildi."));
     } catch (error) {
       el("password-status").textContent = error.message;
     } finally {
@@ -546,6 +538,7 @@
       const session = await AytaStore.verifiedSession();
       if (!session) return location.replace(LOGIN_URL);
       apps = await AytaStore.fetchRemoteCatalog(session);
+      await AytaStore.loadEnglish(apps);
       el("auth-email-label").textContent = session.username;
       showEditor(false);
       renderList();
@@ -557,10 +550,10 @@
       if (!AytaStore.currentSession()) return location.replace(LOGIN_URL);
       loader.replaceChildren();
       const message = document.createElement("p");
-      message.textContent = "Panel yüklenemedi. Bağlantını kontrol et.";
+      message.textContent = t("Panel yüklenemedi. Bağlantını kontrol et.");
       const retry = document.createElement("button");
       retry.className = "btn";
-      retry.textContent = "Tekrar dene";
+      retry.textContent = t("Tekrar dene");
       retry.onclick = () => location.reload();
       loader.append(message, retry);
     }
@@ -570,5 +563,18 @@
   });
   window.addEventListener("pagehide", () => { panel.hidden = true; previewDialog.close(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted) initCatalog(); });
+  I18n.onChange(() => {
+    if (panel.hidden) return;
+    renderList();
+    if (form.hidden) return;
+    draftLinks = collectLinks();
+    renderLinks();
+    renderShots();
+    renderStoreUrls(selectedId);
+    refreshPreview();
+    el("editor-title").textContent = selectedId ? t("Uygulamayı düzenle") : t("Yeni uygulama");
+    el("delete-btn").textContent = selectedId ? t("Sil") : t("Vazgeç");
+    setStatus("");
+  });
   initCatalog();
 })();

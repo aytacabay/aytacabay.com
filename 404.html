@@ -4,10 +4,11 @@
     <meta charset="UTF-8" />
     <title>Aytaç Abay</title>
     <script>
-      location.replace("/");
+      const lang = new URLSearchParams(location.search).get("lang");
+      location.replace(lang === "en" || lang === "tr" ? "/?lang=" + lang : "/");
     </script>
   </head>
   <body>
-    <p><a href="/">Vitrine dön</a></p>
+    <p><a href="/">Vitrine dön</a> · <a lang="en" href="/?lang=en">Back to apps</a></p>
   </body>
 </html>

@@ -1,4 +1,5 @@
 (function () {
+  const { t } = I18n;
   const root = document.getElementById("app");
   const page = document.body.getAttribute("data-page") || "home";
 
@@ -18,6 +19,10 @@
     return new URLSearchParams(location.search).get("id") || "";
   }
 
+  function linkQuery() {
+    return "&lang=" + I18n.lang + previewQuery();
+  }
+
   function previewQuery() {
     return AytaStore.isPreviewMode() ? "&onizleme=1" : "";
   }
@@ -29,8 +34,10 @@
     return `<span class="app-icon app-icon-fallback ${extraClass || ""}">${escapeHtml((app.name || "?").slice(0, 1))}</span>`;
   }
 
-  const home = "index.html" + (AytaStore.isPreviewMode() ? "?onizleme=1" : "");
-  const brand = `<a class="brand" href="${home}"><img src="favicon.svg" width="46" alt="" />Uygulamalarım</a>`;
+  function home() {
+    return "index.html?lang=" + I18n.lang + previewQuery();
+  }
+  const brand = () => `<a class="brand" aria-label="${t("Uygulamalarım")}" href="${home()}"><img src="favicon.svg" width="46" alt="" />${t("Uygulamalarım")}</a>`;
   const arrow = '<svg width="25" height="22" viewBox="0 0 25 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11h20m-8-8 8 8-8 8"/></svg>';
   const decoration = `<svg class="art" viewBox="0 0 500 500" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M99 122 67 110m48-9L93 67m49 20-6-34M390 399l20 30m1-49 35 14m-71 15 3 26"/>
@@ -40,45 +47,49 @@
   </svg>`;
 
   function renderMissing(message, retry = false) {
-    document.title = "Uygulamalarım";
-    root.innerHTML = `<main class="missing">
+    document.title = t("Uygulamalarım");
+    root.innerHTML = `<main class="missing"><span class="lang-slot"></span>
       <img src="favicon.svg" width="76" alt="" />
       <h1>${escapeHtml(message)}</h1>
-      <a class="btn" href="${retry ? "" : home}">${retry ? "Tekrar dene" : "Vitrine dön"}</a>
+      <a class="btn" href="${retry ? "" : home()}">${retry ? t("Tekrar dene") : t("Vitrine dön")}</a>
     </main>`;
   }
 
   function renderShowcase(apps) {
-    document.title = "Uygulamalarım";
+    document.title = t("Uygulamalarım");
     document.body.className = "showcase-body";
     const slides = apps.map((app, index) => {
       const titleClass = app.name.length > 18 ? "small-title" : "";
       return `<section class="slide" aria-label="${index + 1} / ${apps.length}">
-        <a class="slide-content" href="${escapeHtml(AytaStore.pageUrl("uygulama.html", app.id) + previewQuery())}">
+        <a class="slide-content" href="${escapeHtml(AytaStore.pageUrl("uygulama.html", app.id) + linkQuery())}">
           <div class="slide-copy">
             <h1 class="${titleClass}"><span>${escapeHtml(app.name)}</span></h1>
             <p>${escapeHtml(app.shortDescription)}</p>
-            <span class="btn btn-primary slide-cta">Uygulamayı incele ${arrow}</span>
+            <span class="btn btn-primary slide-cta">${t("Uygulamayı incele")} ${arrow}</span>
           </div>
           <div class="slide-visual" aria-hidden="true">${decoration}${iconMarkup(app)}</div>
         </a>
       </section>`;
     }).join("");
     const entries = apps.map((app, i) => `<button type="button" data-index="${i}">${iconMarkup(app)}${escapeHtml(app.name)}</button>`).join("");
-    root.innerHTML = `<header class="page-bar">${brand}
-      <details class="picker"><summary><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>Tümü</summary>
+    root.innerHTML = `<header class="page-bar">${brand()}<span class="lang-slot"></span>
+      <details class="picker"><summary><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>${t("Tümü")}</summary>
       <div>${entries}</div></details>
     </header>
     <main class="showcase">${slides}</main>
-    <nav class="pager" aria-label="Uygulamalar" ${apps.length === 1 ? "hidden" : ""}>
-      <button aria-label="Önceki uygulama" id="prev">${arrow}</button>
+    <nav class="pager" aria-label="${t("Uygulamalar")}" ${apps.length === 1 ? "hidden" : ""}>
+      <button aria-label="${t("Önceki uygulama")}" id="prev">${arrow}</button>
       <span aria-live="polite"></span>
-      <button aria-label="Sonraki uygulama" id="next">${arrow}</button>
+      <button aria-label="${t("Sonraki uygulama")}" id="next">${arrow}</button>
     </nav>`;
     bindShowcase(apps);
   }
 
+  let activeIndex = 0;
+  let bindings;
   function bindShowcase(apps) {
+    bindings = new AbortController();
+    const { signal } = bindings;
     const showcase = root.querySelector(".showcase");
     const picker = root.querySelector(".picker");
     const slides = Array.from(showcase.children);
@@ -93,6 +104,7 @@
       const next = Math.max(0, Math.min(slides.length - 1, Math.round(showcase.scrollLeft / showcase.clientWidth)));
       if (index === next) return;
       index = next;
+      activeIndex = index;
       root.querySelector(".pager span").textContent = String(index + 1).padStart(2, "0") + " / " + String(apps.length).padStart(2, "0");
       buttons.forEach((button, i) => {
         button.setAttribute("aria-current", String(i === index));
@@ -105,14 +117,14 @@
     root.querySelector("#next").onclick = () => jump(index + 1);
     document.addEventListener("click", (event) => {
       if (!picker.contains(event.target)) picker.open = false;
-    });
+    }, { signal });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") picker.open = false;
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
         event.preventDefault();
         jump(index + (event.key === "ArrowRight" ? 1 : -1));
       }
-    });
+    }, { signal });
     let lastWheel = 0;
     showcase.addEventListener("wheel", (event) => {
       if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
@@ -121,6 +133,7 @@
       if (Date.now() - lastWheel > 320) jump(index + Math.sign(event.deltaY));
       lastWheel = Date.now();
     }, { passive: false });
+    showcase.scrollTo({ left: activeIndex * showcase.clientWidth, behavior: "instant" });
     update();
   }
 
@@ -129,7 +142,7 @@
     document.body.className = "";
     document.body.setAttribute("data-page", "app");
     const shots = app.screenshots
-      .map((src, i) => `<button class="shot" aria-label="Görseli büyüt ${i+1}"><img data-media="${escapeHtml(src)}" loading="lazy" alt="${escapeHtml(app.name)} ekran görüntüsü ${i+1}" /></button>`)
+      .map((src, i) => `<button class="shot" aria-label="${t("Görseli büyüt")} ${i+1}"><img data-media="${escapeHtml(src)}" loading="lazy" alt="${escapeHtml(app.name)} ${t("ekran görüntüsü")} ${i+1}" /></button>`)
       .join("");
     const links = app.links
       .map(
@@ -138,13 +151,13 @@
       )
       .join("");
     const about = app.about || app.detailedDescription || "";
-    const preview = previewQuery();
+    const preview = linkQuery();
 
     root.innerHTML = `
       <div class="page">
         <header class="page-bar">
-          ${brand}
-          <a class="btn" href="${home}">← Vitrine dön</a>
+          ${brand()}<span class="lang-slot"></span>
+          <a class="btn" href="${home()}">${t("← Vitrine dön")}</a>
         </header>
         <main class="page-main">
           <div class="app-hero">
@@ -152,18 +165,18 @@
             <div>
               <h1>${escapeHtml(app.name)}</h1>
               <nav class="legal-links">
-                <a href="${escapeHtml(AytaStore.pageUrl("gizlilik.html", app.id) + preview)}">Gizlilik politikası</a>
-                <a href="${escapeHtml(AytaStore.pageUrl("kosullar.html", app.id) + preview)}">Kullanım koşulları</a>
+                <a href="${escapeHtml(AytaStore.pageUrl("gizlilik.html", app.id) + preview)}">${t("Gizlilik politikası")}</a>
+                <a href="${escapeHtml(AytaStore.pageUrl("kosullar.html", app.id) + preview)}">${t("Kullanım koşulları")}</a>
               </nav>
             </div>
           </div>
           <p class="lead">${escapeHtml(app.shortDescription)}</p>
           <div class="link-row">${links}</div>
           ${shots ? `<div class="gallery">${shots}</div>` : ""}
-          ${about ? `<section class="about-block"><h2>Hakkında</h2><div class="prose">${nl2p(about)}</div></section>` : ""}
+          ${about ? `<section class="about-block"><h2>${t("Hakkında")}</h2><div class="prose">${nl2p(about)}</div></section>` : ""}
         </main>
       </div>
-      <dialog id="lightbox"><form method="dialog"><button class="btn">Kapat ×</button></form><img alt="Ekran görüntüsü" /></dialog>`;
+      <dialog id="lightbox"><form method="dialog"><button class="btn">${t("Kapat ×")}</button></form><img alt="${t("Ekran görüntüsü")}" /></dialog>`;
     const box = root.querySelector("#lightbox");
     root.querySelectorAll(".shot").forEach((button) => {
       button.onclick = () => {
@@ -175,55 +188,68 @@
 
   function renderLegal(app, kind) {
     const isPrivacy = kind === "privacy";
-    const title = isPrivacy ? "Gizlilik politikası" : "Kullanım koşulları";
+    const title = isPrivacy ? t("Gizlilik politikası") : t("Kullanım koşulları");
     const text = isPrivacy ? app.privacyPolicy : app.termsOfUse;
     document.title = `${title} · ${app.name}`;
     document.body.className = "";
     root.innerHTML = `
       <div class="page">
         <header class="page-bar">
-          ${brand}
-          <a class="btn" href="${escapeHtml(AytaStore.pageUrl("uygulama.html", app.id) + previewQuery())}">← Uygulamaya dön</a>
+          ${brand()}<span class="lang-slot"></span>
+          <a class="btn" href="${escapeHtml(AytaStore.pageUrl("uygulama.html", app.id) + linkQuery())}">${t("← Uygulamaya dön")}</a>
         </header>
         <main class="page-main legal-page">
           <p class="eyebrow">${escapeHtml(app.name)}</p>
           <h1>${title}</h1>
-          <div class="prose">${text ? nl2p(text) : "Bu metin henüz eklenmedi."}</div>
+          <div class="prose">${text ? nl2p(text) : t("Bu metin henüz eklenmedi.")}</div>
         </main>
       </div>`;
   }
 
-  async function render() {
+  function render(catalog) {
     try {
-      const { apps } = await AytaStore.loadApps();
+      if (!catalog) throw new Error();
+      const apps = catalog.map((app) => AytaStore.localized(app));
 
       if (page === "home") {
-        if (!apps.length) renderMissing("Uygulamalar yakında burada.", true);
+        if (!apps.length) renderMissing(t("Uygulamalar yakında burada."), true);
         else renderShowcase(apps);
         return;
       }
 
       const app = AytaStore.findApp(apps, queryId());
       if (!app) {
-        renderMissing("Bu uygulama bulunamadı.");
+        renderMissing(t("Bu uygulama bulunamadı."));
         return;
       }
 
       if (page === "app") renderDetail(app);
       else if (page === "privacy") renderLegal(app, "privacy");
       else if (page === "terms") renderLegal(app, "terms");
-      else renderMissing("Sayfa bulunamadı.");
+      else renderMissing(t("Sayfa bulunamadı."));
     } catch (error) {
-      renderMissing("Uygulamalar yüklenemedi.", true);
+      renderMissing(t("Uygulamalar yüklenemedi."), true);
     }
   }
 
-  render().then(() => {
+  function draw(catalog) {
+    bindings?.abort();
+    render(catalog);
+    I18n.mount();
     const preview = AytaStore.isPreviewMode() && window.parent !== window;
     root.querySelectorAll("img[data-media]").forEach((img) => {
       const src = img.dataset.media;
       img.removeAttribute("data-media");
       AytaStore.showMedia(img, src, preview);
     });
+  }
+
+  AytaStore.loadApps().catch(() => ({ apps: null })).then(({ apps }) => {
+    async function redraw() {
+      if (apps && I18n.lang === "en") await AytaStore.loadEnglish(apps);
+      draw(apps);
+    }
+    I18n.onChange(redraw);
+    redraw();
   });
 })();

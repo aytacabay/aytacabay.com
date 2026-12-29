@@ -14,6 +14,14 @@ Aytaç Abay için ücretsiz, statik bir uygulama vitrini. GitHub Pages için yap
 
 Yönetim panelinde ad, kısa açıklama, hakkında metni, ikon, mağaza/indirme bağlantıları, ekran görüntüsü yükleme, gizlilik politikası ve kullanım koşulları eklenip düzenlenebilir. Uygulama silinebilir, vitrin sırası değiştirilebilir, taslak veya yayında olarak işaretlenebilir ve kaydetmeden genel sayfa önizlenebilir. Kayıttan sonra mağaza için sayfa adresleri panelde görünür. Vitrinde yalnızca yayında olan uygulamalar görünür.
 
+## Dil desteği
+
+`?lang=tr` veya `?lang=en` ile belirli bir dilde bağlantı paylaşılabilir. Sayfa önce bağlantıdaki dili, sonra cihazda saklanan seçimi kullanır. Bunlar yoksa İngilizce tarayıcılarda İngilizce, diğerlerinde Türkçe açılır.
+
+Editörde **Genel** ve **Yasal metinler** alanları ana metinleri, **İngilizce** sekmesi çevirileri düzenler. Mağaza bağlantılarına ayrı bir İngilizce etiket verilebilir. Boş alanlarda ana metin gösterilir. İkonlar, görseller ve adresler ortaktır. Formdaki **Önizle** düğmesi tek uygulamayı gösterir.
+
+İlk iki yayının çevirileri `data/en.json` dosyasındadır. Bu herkese açık dosyaya taslak eklemeyin. Yönetici kaydından sonra Supabase üzerindeki `en` nesnesi önceliklidir. Yeni uygulamaların çevirileri doğrudan düzenleyicide kaydedilir.
+
 ## Yerel çalıştırma
 
 ```bash
@@ -32,7 +40,7 @@ Ziyaretçiler için `site_catalog` yalnızca yayımlanmış öğeleri içerir. `
 
 Yönetici izinleri `site_admins.user_id` ve Supabase Auth UUID ile belirlenir. Hesap oluşturmak yetki vermez. Kullanıcı adı sunucudaki `site-login` fonksiyonunda çözülür. Parolayı Supabase Auth doğrular. Mevcut hesapla e-posta girişi de kullanılabilir. Kayıt formu yoktur. Canlı projedeki `site_invitation_only` tetikleyicisi davetsiz kullanıcı oluşturma işlemlerini reddeder. Mevcut hesapların girişi ve şifre değişikliği çalışmaya devam eder. Bir davet tek başına yönetici yetkisi vermez.
 
-`site-media` özel bir Storage alanıdır. İkon ve ekran görüntüleri kaydedilirken yüklenir. Dosya başına sınır 5 MB. Ziyaretçiler yalnızca yayındaki uygulamaların referans verdiği görselleri okuyabilir. JSON dışa aktarma dosya yollarını içerir. Tam yedek için depodaki görselleri ayrıca yedekleyin. Kullanılmayan dosyalar otomatik silinmez.
+`site-media` özel bir Storage alanıdır. İkon ve ekran görüntüleri kaydedilirken yüklenir. Dosya başına sınır 5 MB. Ziyaretçiler yalnızca yayındaki uygulamaların referans verdiği görselleri okuyabilir. Tam yedek için depodaki görselleri ayrıca yedekleyin. Kullanılmayan dosyalar otomatik silinmez.
 
 Yeni kurulumda Supabase Auth kaydını kapatın ve yönetici hesabını panelde oluşturun. `supabase/schema.sql` yalnızca boş proje kurulumu içindir. `site_admins` tablosuna doğrulanmış kullanıcı UUID’si ve küçük harfli kullanıcı adını yönetici bağlantısıyla ekleyin. Yönetici girişi doğrulandıktan sonra `supabase/registration.sql` dosyasını bir kez çalıştırın. Bu kural projenin tamamı için geçerlidir. `site-login` işlevi oturum öncesi çalıştığı için JWT kontrolü yerine kullanıcı parolasını Supabase Auth ile doğrular. Üretim alan adını ve proje adresini değiştirdiğinizde CSP ve CORS ayarlarını güncelleyin.
 

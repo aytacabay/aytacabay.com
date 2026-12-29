@@ -1,4 +1,5 @@
 (function (global) {
+  const { t } = I18n;
   const SESSION_KEY = "aytacabay.admin.session";
   const DATA_URL = "data/apps.json";
 
@@ -40,12 +41,49 @@
     return id;
   }
 
+  function normalizeEnglish(raw) {
+    return Object.fromEntries(["name", "shortDescription", "about", "privacyPolicy", "termsOfUse"]
+      .map((key) => [key, String(raw[key] || "").trim()]));
+  }
+
+  // Only the two previously published listings need initial translations.
+  // A saved English record, including deliberately empty fields, takes precedence.
+  let initialEnglish;
+  async function loadEnglish(apps) {
+    const pending = apps.filter((app) => !app.en && ["cleatin", "foxy-clash"].includes(app.id));
+    if (!pending.length) return;
+    try {
+      initialEnglish ||= fetch("data/en.json?v=4", { signal: AbortSignal.timeout(6000) })
+        .then((response) => {
+          if (!response.ok) throw new Error();
+          return response.json();
+        });
+      const entries = await initialEnglish;
+      for (const app of pending) {
+        if (entries[app.id]) app.en = normalizeEnglish(entries[app.id]);
+      }
+    } catch {
+      initialEnglish = null;
+    }
+  }
+
+  function localized(app, language = I18n.lang) {
+    if (language !== "en") return app;
+    const overrides = Object.fromEntries(Object.entries(normalizeEnglish(app.en || {}))
+      .filter(([, value]) => value));
+    return {
+      ...app, ...overrides,
+      links: app.links.map((link) => ({ ...link, label: link.labelEn || link.label })),
+    };
+  }
+
   function normalizeApp(raw, apps, currentId) {
     const name = String(raw.name || "").trim();
     const links = Array.isArray(raw.links)
       ? raw.links
           .map((link) => ({
             label: String(link.label || "").trim(),
+            labelEn: String(link.labelEn || "").trim(),
             url: String(link.url || "").trim(),
           }))
           .filter((link) => link.label && /^https?:\/\//i.test(link.url))
@@ -66,6 +104,7 @@
       screenshots,
       privacyPolicy: String(raw.privacyPolicy || "").trim(),
       termsOfUse: String(raw.termsOfUse || "").trim(),
+      en: raw.en ? normalizeEnglish(raw.en) : undefined,
       published: raw.published === true,
     };
   }
@@ -122,7 +161,7 @@
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw Object.assign(new Error(data.error_description || data.msg || data.error || "Giriş yapılamadı."), { status: response.status });
+      throw Object.assign(new Error(response.status === 429 ? t("Lütfen biraz sonra tekrar deneyin.") : t("Giriş yapılamadı.")), { status: response.status });
     }
     return data;
   }
@@ -135,24 +174,24 @@
 
   async function signIn(login, password) {
     const data = await credentials(login, password);
-    if (!data.access_token) throw new Error("Giriş yapılamadı.");
+    if (!data.access_token) throw new Error(t("Giriş yapılamadı."));
     writeSession({ access_token: data.access_token, refresh_token: data.refresh_token });
   }
 
   async function changePassword(current, password) {
     const session = await verifiedSession();
-    if (!session) throw new Error("Yeniden giriş yapın.");
+    if (!session) throw new Error(t("Yeniden giriş yapın."));
     if (password === current || password.length < 12 || new TextEncoder().encode(password).length > 72) {
-      throw new Error("Farklı bir şifre seçin. En az 12 karakter, en çok 72 bayt kullanın.");
+      throw new Error(t("Farklı bir şifre seçin. En az 12 karakter, en çok 72 bayt kullanın."));
     }
     await signIn(session.email, current);
     const fresh = await verifiedSession();
-    if (!fresh) throw new Error("Yeniden giriş yapın.");
+    if (!fresh) throw new Error(t("Yeniden giriş yapın."));
     const response = await fetch(supabaseUrl() + "/auth/v1/user", {
       method: "PUT", headers: { ...authHeaders(fresh), "Content-Type": "application/json" },
       body: JSON.stringify({ password, current_password: current }), signal: AbortSignal.timeout(20000),
     });
-    if (!response.ok) throw new Error("Şifre değiştirilemedi. Mevcut şifreyi ve yeni şifreyi kontrol edin.");
+    if (!response.ok) throw new Error(t("Şifre değiştirilemedi. Mevcut şifreyi ve yeni şifreyi kontrol edin."));
   }
 
   let validation;
@@ -177,16 +216,16 @@
       }
     }
     if ([401, 403].includes(response.status)) return signOut();
-    if (!response.ok) throw new Error("Oturum doğrulanamadı. Tekrar deneyin.");
+    if (!response.ok) throw new Error(t("Oturum doğrulanamadı. Tekrar deneyin."));
     const user = await response.json();
     const permission = await fetch(supabaseUrl() + "/rest/v1/site_admins?select=user_id,username", {
       headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(15000),
     });
-    if (!permission.ok) throw new Error("Yönetici yetkisi kontrol edilemedi.");
+    if (!permission.ok) throw new Error(t("Yönetici yetkisi kontrol edilemedi."));
     const [owner] = await permission.json();
     if (!user.id || owner?.user_id !== user.id) {
       signOut();
-      throw new Error("Bu hesabın yönetim yetkisi yok.");
+      throw new Error(t("Bu hesabın yönetim yetkisi yok."));
     }
     session.email = user.email;
     session.username = owner.username;
@@ -237,7 +276,7 @@
       const pending = fetch(supabaseUrl() + path, {
         headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(25000),
       }).then(async (response) => {
-        if (!response.ok) throw new Error("Görsel alınamadı.");
+        if (!response.ok) throw new Error(t("Görsel alınamadı."));
         return URL.createObjectURL(await response.blob());
       });
       mediaCache.set(key, pending);
@@ -247,7 +286,7 @@
       if (imageRequests.get(image) === request) image.src = url;
     } catch {
       mediaCache.delete(key);
-      if (imageRequests.get(image) === request) image.alt = "Görsel alınamadı";
+      if (imageRequests.get(image) === request) image.alt = t("Görsel alınamadı");
     }
   }
 
@@ -256,17 +295,17 @@
     async function upload(src) {
       if (!src || mediaKey.test(src) || /^(https:\/\/|\/?assets\/)/i.test(src)) return src;
       if (!/^data:image\/(png|jpeg|webp);base64,/i.test(src)) {
-        throw new Error("Geçersiz görsel. PNG, JPG veya WebP seçin.");
+        throw new Error(t("Geçersiz görsel. PNG, JPG veya WebP seçin."));
       }
       if (uploads.has(src)) return uploads.get(src);
       const blob = await (await fetch(src)).blob();
-      if (blob.size > 5242880) throw new Error("Görsel 5 MB üzerinde. Önce küçültün.");
+      if (blob.size > 5242880) throw new Error(t("Görsel 5 MB üzerinde. Önce küçültün."));
       const name = crypto.randomUUID() + "." + extensions[blob.type];
       const result = await fetch(supabaseUrl() + bucketPath + "site-media/" + name, {
         method: "POST", headers: { ...authHeaders(session), "Content-Type": blob.type },
         body: blob, signal: AbortSignal.timeout(45000),
       });
-      if (!result.ok) throw new Error("Görsel yüklenemedi. Katalog değiştirilmedi.");
+      if (!result.ok) throw new Error(t("Görsel yüklenemedi. Katalog değiştirilmedi."));
       uploads.set(src, "media/" + name);
       return "media/" + name;
     }
@@ -285,10 +324,10 @@
     const response = await fetch(supabaseUrl() + (session ? editorPath : catalogPath) + "&select=apps,updated_at", {
       headers: authHeaders(session), cache: "no-store", signal: AbortSignal.timeout(20000),
     });
-    if (!response.ok) throw new Error("Uygulamalar yüklenemedi.");
+    if (!response.ok) throw new Error(t("Uygulamalar yüklenemedi."));
     const [row] = await response.json();
     if (!Array.isArray(row?.apps) || (session && !row.updated_at)) {
-      throw new Error("Katalog okunamadı.");
+      throw new Error(t("Katalog okunamadı."));
     }
     if (session) revision = row.updated_at;
     return normalizeCatalog(row.apps);
@@ -307,9 +346,9 @@
   }
 
   async function savePublished(apps) {
-    if (!revision) throw new Error("Önce kataloğu yükleyin.");
+    if (!revision) throw new Error(t("Önce kataloğu yükleyin."));
     const session = await verifiedSession();
-    if (!session) throw new Error("Oturum kapandı. Yeniden giriş yapın.");
+    if (!session) throw new Error(t("Oturum kapandı. Yeniden giriş yapın."));
     const catalog = normalizeCatalog(apps);
     await storeImages(catalog, session);
     const path = editorPath + "&select=updated_at&updated_at=eq." + encodeURIComponent(revision);
@@ -323,10 +362,10 @@
       signal: AbortSignal.timeout(60000),
       body: JSON.stringify({ apps: catalog }),
     });
-    if (response.status === 413) throw new Error("Katalog sunucu sınırını aştı. Görsel sayısını azaltın.");
-    if (!response.ok) throw new Error("Kayıt başarısız. Bağlantıyı ve yazma iznini kontrol edin.");
+    if (response.status === 413) throw new Error(t("Katalog sunucu sınırını aştı. Görsel sayısını azaltın."));
+    if (!response.ok) throw new Error(t("Kayıt başarısız. Bağlantıyı ve yazma iznini kontrol edin."));
     const [row] = await response.json();
-    if (!row?.updated_at) throw new Error("Katalog değişti veya yazma izni yok. Sayfayı yenileyin.");
+    if (!row?.updated_at) throw new Error(t("Katalog değişti veya yazma izni yok. Sayfayı yenileyin."));
     revision = row.updated_at;
     uploads.clear();
     return catalog;
@@ -348,25 +387,13 @@
     return apps.find((app) => app.id === id) || null;
   }
 
-  function downloadJson(apps) {
-    const blob = new Blob([JSON.stringify(normalizeCatalog(apps), null, 2) + "\n"], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "apps.json";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  }
-
   global.AytaStore = {
     SESSION_KEY,
     slugify,
     uniqueId,
     normalizeApp,
+    localized,
+    loadEnglish,
     normalizeCatalog,
     verifiedSession,
     fetchRemoteCatalog,
@@ -374,7 +401,6 @@
     savePublished,
     loadApps,
     findApp,
-    downloadJson,
     pageUrl,
     isPreviewMode,
     signIn,
