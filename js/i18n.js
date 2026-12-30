@@ -1,5 +1,9 @@
 (function () {
   const english = {
+    "Araçlar": "Tools",
+    "Araçlar · Aytaç Abay": "Tools · Aytaç Abay",
+    "Araçlar yüklenemedi.": "Could not load tools.",
+    "Liste değişti. Düzenleyiciyi yeniden aç.": "The catalog has changed. Reopen the editor.",
     "Hakkımda": "About me",
     "Hakkımda · Aytaç Abay": "About me · Aytaç Abay",
     "Hakkımda sayfası": "About me page",

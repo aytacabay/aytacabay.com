@@ -365,6 +365,31 @@
     return saved;
   }
 
+  const toolsPath = "/rest/v1/site_tools?id=eq.1";
+  async function fetchToolSettings(timeout = 12000) {
+    const result = await fetch(supabaseUrl() + toolsPath, {
+      headers: authHeaders(null), cache: "no-store", signal: AbortSignal.timeout(timeout),
+    });
+    if (!result.ok) throw new Error(t("Araçlar yüklenemedi."));
+    const [row] = await result.json();
+    if (!row?.revision || !Array.isArray(row.settings)) throw new Error(t("Araçlar yüklenemedi."));
+    return row;
+  }
+
+  async function saveToolSettings(settings, revision) {
+    const session = await verifiedSession();
+    if (!session) throw new Error(t("Oturum kapandı. Yeniden giriş yapın."));
+    const result = await fetch(supabaseUrl() + toolsPath + "&revision=eq." + encodeURIComponent(revision), {
+      method: "PATCH",
+      headers: { ...authHeaders(session), "Content-Type": "application/json", Prefer: "return=representation" },
+      signal: AbortSignal.timeout(20000), body: JSON.stringify({ settings, revision: crypto.randomUUID() }),
+    });
+    if (!result.ok) throw new Error(t("Kayıt başarısız. Bağlantıyı ve yazma iznini kontrol edin."));
+    const [saved] = await result.json();
+    if (!saved) throw new Error(t("Liste değişti. Düzenleyiciyi yeniden aç."));
+    return saved;
+  }
+
   const catalogPath = "/rest/v1/site_catalog?id=eq.1";
   const editorPath = "/rest/v1/site_editor?id=eq.1";
   let revision;
@@ -448,6 +473,8 @@
     fetchPublished,
     fetchProfile,
     saveProfile,
+    fetchToolSettings,
+    saveToolSettings,
     savePublished,
     loadApps,
     findApp,

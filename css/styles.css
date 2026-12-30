@@ -459,3 +459,31 @@ input:focus,textarea:focus,select:focus { outline: 3px solid #ffda5480; border-c
   .about-link { font-size: .8rem; padding: 0 2px; }
   .showcase-nav .brand img { width: 30px; }
 }
+
+/* Araçlar navigation and catalog editor */
+.tools-link,.profile-page .page-bar .lang-slot { margin-left: 0; }
+@media (max-width: 760px) {
+  .showcase-nav .brand { font-size: 0; gap: 0; }
+  .showcase-nav .about-link { padding-inline: 4px; }
+}
+@media (max-width: 470px) {
+  .showcase-nav .picker summary span,.showcase-nav .lang-toggle svg { display: none; }
+  .showcase-nav .picker summary,.showcase-nav .lang-toggle { min-width: 40px; padding: 6px; }
+  .showcase-nav { width: 94%; gap: 4px; }
+  .profile-page .page-bar .brand { font-size: 0; gap: 0; }
+}
+#tools-btn { margin-top: 10px; }
+#tools-dialog { width: min(94vw,740px); height: auto; max-height: 92dvh; color: var(--ink); }
+#tools-dialog form { position: static; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; padding: clamp(14px,4vw,25px); }
+#tools-dialog fieldset { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; min-width: 0; border: 0; margin: 0; padding: 0; }
+#tools-dialog :is(.wide,.row) { grid-column: 1/-1; }
+#tools-dialog .row { justify-content: space-between; gap: 8px; }
+#tools-dialog select { margin-top: 6px; width: 100%; }
+#tools-dialog [type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+#tools-dialog .check { display: flex; align-items: center; gap: 8px; }
+#tools-dialog [role=status]:empty { display: none; }
+#tools-dialog [role=status] { padding: 10px; background: #fff1be; border-radius: 12px; }
+@media (max-width: 560px) {
+  #tools-dialog fieldset { grid-template-columns: minmax(0,1fr); }
+  #tools-dialog .btn { font-size: .83rem; padding-inline: 12px; }
+}

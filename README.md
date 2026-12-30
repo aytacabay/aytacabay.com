@@ -22,6 +22,29 @@ Yönetim panelindeki uygulama listesinin altında **Hakkımda** düğmesi yer al
 
 Yeni kurulumda `supabase/schema.sql` sonrasında `supabase/profile.sql` dosyasını bir kez çalıştırın. Bu dosya `site_profile` tablosunu ve ilk profil metinlerini ekler. Yalnızca `site_admins` üyeleri güncelleme yapabilir.
 
+## Araçlar
+
+[TR](https://aytacabay.com/tools/?lang=tr) · [EN](https://aytacabay.com/tools/?lang=en) · [Kaynak ve lisanslar](https://aytacabay.com/tools/credits.html)
+
+Üyelik gerekmiyor. Dosyalar ve metinler tarayıcıda işlenir. Favori ve son kullanılan araç kimlikleri, dil tercihi ve son genel liste bu tarayıcıda saklanır. Ziyaretçinin notları, dosya adları veya dosya içerikleri saklanmaz. Araçlar açılırken statik dosyalar indirilir ve Supabase üzerinden yalnızca genel liste okunur. Supabase geçici olarak yanıt vermezse son yerel liste, o da yoksa paketlenmiş varsayılanlar kullanılır. Bu nedenle görünürlük ayarı bir erişim denetimi sağlamaz. Kod herkese açıktır.
+
+- Görseller için sıkıştırma, kırpma, döndürme, boyutlandırma, toplu dönüştürme ve çizim.
+- Video ve ses için MP4, WebM, MP3, WAV, M4A, OGG, kırpma, ses ayarı ve yerel müzik ekleme. Video ve ses girdileri toplam 200 MB ile sınırlıdır. Kullanılabilen kodekler cihaz ve tarayıcıya bağlıdır. Yeni sesin başlama değeri, eklenecek dosyanın başından atlanacak saniyeyi belirtir. Müzik bittiğinde tekrar başlamaz.
+- PDF birleştirme, bölme, sayfa sırası ve yönü, görsellerden PDF, ZIP oluşturma. Arşiv ve PDF girdilerinde toplam 65 MB sınırı vardır. PDF işlemleri sayfa içeriğini kopyalar. İmzaların, yer imlerinin ve etkileşimli alanların korunacağı varsayılmamalıdır.
+- Metin düzenleme ve temizleme, JSON biçimlendirme, QR kod üretme ve okuma, renk kontrastı, yüzde, tarih farkı ve odak sayacı.
+
+### Yönetim
+
+Yeni kurulumlarda `supabase/schema.sql` sonrasında `supabase/tools.sql` bir kez çalıştırılır. Yönetim panelinde **Araçlar** düğmesini açıp bir araç seçin. **Yayında** ile kaldırıp geri ekleyin. Kategorisini, sırasını ve TR/EN metinlerini değiştirin. **Öne çıkar** işaretlenenler kendi sıralarını koruyarak listenin başına alınır. **Listeyi yayımla** tüm değişiklikleri tek işlemde kaydeder. Güncelleme yönetici doğrulaması, satır düzeyi güvenlik ve sürüm kontrolü gerektirir. Uygulamalar ve profil ayrı kayıtlardır.
+
+### Genişletme
+
+1. `js/toolkit.js` içinde sabit ve benzersiz bir kimlik ile kategori, ikon anahtarı ve iki dilde metin ekleyin. Gerekirse `tools/icons.js` içine yeni çizim ekleyin.
+2. `tools/main.js` içindeki `engines` nesnesine kimliği ve yerel modül adını ekleyin. Modül `mount(ui, id)` fonksiyonunu dışa aktarmalıdır. `tools/ui.js` dosya seçimi, doğrulama, iptal ve indirme yardımcılarını içerir. Yönetimden harici kod veya adres çalıştırılmaz.
+3. Yeni modüller varsayılan olarak görünür. İki dilde dar ekran, başarılı işlem, bozuk girdi, tekrar deneme, iptal ve dış ağ isteği kontrollerini yapın. Bağlantılar `tools/?tool=compress&lang=tr` biçimindedir.
+
+`tools/vendor` içindeki sürümler sabittir. Medya için npm paketlerinin küçültülmüş ESM dağıtımları kullanılır. İki kodlayıcının `mediabunny` importları `./mediabunny.min.mjs` yolunu kullanır. pdf-lib için `dist/pdf-lib.esm.min.js`, fflate için `esm/browser.js`, qrcode-generator için `dist/qrcode.mjs`, jsQR için `dist/jsQR.js` kaynak alınır. Son üçü esbuild 0.25.12 ile ESM olarak küçültülür. jsQR için ayrıca bundle seçeneği kullanılır. Sürümleri değiştirirken lisansları ve kaynak bağlantılarını güncelleyin.
+
 ## Dil desteği
 
 `?lang=tr` veya `?lang=en` ile belirli bir dilde bağlantı paylaşılabilir. Sayfa önce bağlantıdaki dili, sonra cihazda saklanan seçimi kullanır. Bunlar yoksa İngilizce tarayıcılarda İngilizce, diğerlerinde Türkçe açılır.
@@ -69,3 +92,7 @@ Depo kökünden yayınlanacak şekilde düz HTML/CSS/JS kullanıldı. `.nojekyll
 ### HTTPS
 
 GitHub Pages ayarlarında özel alan adının DNS ve sertifika durumunu kontrol edin. Sertifika hazır olduğunda **Enforce HTTPS** seçeneğini etkinleştirin. Yönetici girişi için HTTPS kullanın. Yerel testlerde gerçek hesap yerine sahte kimlik ve katalog yanıtları kullanın.
+
+## Araçlar için regresyon testi
+
+Python Playwright ve Chromium kurulu bir ortamda proje kökünden `python3 tests/tools_smoke.py` çalıştırın. Test yerel HTTP sunucusu kullanır, Supabase yanıtını taklit eder ve beklenmeyen ağ isteklerini engeller. İki dilde dar ekran, favoriler, QR üretme ve okuma, görselden PDF ve hatalı JSON akışlarını kontrol eder.

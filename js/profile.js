@@ -5,6 +5,7 @@
 
   function render() {
     const lang = I18n.lang;
+    el("tools-link").href = "tools/?lang=" + lang;
     for (const link of links) link.href = "index.html?lang=" + lang;
     if (!profile) return;
     const location = profile["location_" + lang];
