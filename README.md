@@ -134,3 +134,14 @@ Yeni 12 oyun tek cihazda çalışır. Oyuncu adları, özel ödül ve gizli ceva
 Pişti'de tek kartı eşiyle almak 10, iki valeyle pişti 20 puandır. Son kalan kartları son eli alan toplar. Aslar ve valeler birer, sinek ikili 2, karo onlu 3 puan eder. Kart çoğunluğuna 3 puan eklenir. Eşitlikte ek puan yoktur.
 
 Yerel test için Python Playwright ve Chromium ile `python3 tests/night_smoke.py` çalıştırılır.
+
+### Özel Odam
+
+Giriş sonrası aynı sekmedeki yönetim paneli veya Eğlence sayfası üzerinden açılır. Oturum tarayıcının sessionStorage alanındadır. Oda yetkisi kurulum anındaki tek site yöneticisine sabitlenir. Yeni bir yönetici eklemek oda sahipliği kazandırmaz. Kullanım için güncel bir Supabase oturumu ve site yöneticiliği gerekir. İlk kurulumda tek yönetici tanımlandıktan sonra `supabase/migrations/20261230202234_private_live_room.sql` bir kez uygulanır.
+
+- Bağlantıyı tek kişiye özelden gönder. Başka bir güvenilir kanaldan aldığın altı haneli kodu gir. Bağlantı yanlış kişiye gittiyse isteği reddet ve yeni bir oda aç. Bu kod sohbet partnerinin gerçek kimliğini kendi başına doğrulamaz.
+- Davet 5 dakika geçerli, ilk istekte kilitlenir. Görüşme en fazla 6 saat sürer. Sekmeyi kapatmak görüşmeyi bitirir. İletişim kesilirse 90 saniyelik yoklama süresinden sonra oda geçersiz olur. Başka bir oturumdan kapatma aktif görüşmede bir sonraki yoklamayla uygulanır.
+- Davet anahtarı URL parçasındadır. Sinyalleşme için tarayıcının AES-GCM ile şifrelediği istek ve bağlantı bilgileri tek geçici satıra yazılır. Eşleşince şifreli içerikler, normal kapatmada satır silinir. Kesintide geçersiz kalan satır sonraki oda kontrolü veya yeni oda açılışında temizlenir. Doğrudan tablo erişimi için RLS politikası bilerek yoktur.
+- WebRTC ile ses, video ve veri doğrudan cihazlar arasındadır. Uygulama bunları kaydetmez. Sağlayıcıların teknik günlükleri, IP bilgileri ve karşı tarafın kendi kaydı bu kapsamın dışındadır. Google STUN kullanılır. TURN yapılandırılmadığından bazı ağlarda bağlantı kurulamayabilir. Sunum yalnızca destekleyen tarayıcılarda kullanılabilir.
+- Çizim, mesajlar, üç oyun ve 8 MiB sınırına sahip dosya aktarımı aynı veri kanalını kullanır. Video eşitleme için iki cihazda da aynı video seçilmelidir. Ortam sesleri her cihazda yerel oynar.
+- Yerel test için geçici geliştirme ortamına `@electric-sql/pglite@0.6.4` ve Python Playwright kur. Proje kökünde `node tests/live_fixture.mjs supabase/migrations/20261230202234_private_live_room.sql` başlat. Erişim testleri geçtikten sonra ayrı terminalde `python3 tests/live_smoke.py` çalıştır. Bu kontrol yerel ağ ve sanal medya aygıtları kullanır. Üretim verilerine erişmez.

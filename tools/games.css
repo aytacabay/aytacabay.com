@@ -87,3 +87,4 @@
   .expanded .cue h2 {font-size:clamp(1.65rem,5vw,3rem);}
   .expanded .cue p {margin-top:3px;font-size:1rem;}
 }
+.live-slot:has(a:not([hidden])) {display:flex;justify-content:center;margin:12px 0;}

@@ -1,7 +1,7 @@
-const version="aytac-tools-5";
+const version="aytac-tools-6";
 const base=new URL("./",self.location);
 const url=path=>new URL(path,base).href;
-const shell=["./","games.html","games.css","box.svg","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png","theme.js","install.js","tools.css","icons.js","ui.js","main.js","../css/styles.css","../js/i18n.js","../js/config.js","../js/store.js","../js/toolkit.js","../favicon.svg","../fonts/PlaypenSans.woff2","../fonts/Manrope.woff2","credits.html"];
+const shell=["./","games.html","games.css","../live/access.js","box.svg","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png","theme.js","install.js","tools.css","icons.js","ui.js","main.js","../css/styles.css","../js/i18n.js","../js/config.js","../js/store.js","../js/toolkit.js","../favicon.svg","../fonts/PlaypenSans.woff2","../fonts/Manrope.woff2","credits.html"];
 const optional=[
   ..."birds rain thunder cafe fire".split(" ").map(x=>"ambience/"+x+".mp3"),
   ..."images paint files media text daily codes photo studio compose vision document sunrun together voice join focus duo party night prompts tabletop hockey karaoke stage links ../js/directory soundscape scenes notes everyday translate".split(" ").map(x=>x+".js"),

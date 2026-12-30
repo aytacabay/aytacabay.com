@@ -1,0 +1,51 @@
+body{padding:0 16px 44px}
+header,main{width:min(100%,1040px);margin:auto}
+header{display:flex;gap:12px;align-items:center;padding:20px 0 26px}
+#back{font-weight:800;margin-right:auto}
+main{display:grid;gap:16px;justify-items:center}
+#screen{width:min(100%,590px);display:grid;gap:18px;padding:clamp(16px,4vw,36px);border:var(--border);border-radius:26px;background:var(--paper);box-shadow:var(--lift);text-align:center;justify-items:center;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+#screen.in-call{width:100%;padding:14px;gap:14px}
+#screen h1{font-size:clamp(1.55rem,4vw,2.25rem)}
+#screen p,#screen small{line-height:1.55;max-width:52ch}
+#screen .row{justify-content:center;gap:10px;flex-wrap:wrap}
+#screen .btn{padding:9px 14px;line-height:1.28;font-size:.93rem;justify-content:center}
+#screen .btn-primary,#screen [aria-pressed=true]{background:#95efdb;color:#18172a;border-color:#18172a;box-shadow:2px 3px #18172a}
+#screen .stop{background:#ffb2b9;color:#341927;border-color:#27172a;box-shadow:2px 3px #27172a}
+#screen input:not([type=range]){min-width:0;width:100%;border:var(--border);border-radius:14px;padding:12px;font-size:1rem;color:var(--ink);background:var(--paper)}
+#screen label{width:100%;display:grid;gap:6px;font-weight:800;text-align:left}
+#screen input[readonly]{font-size:.86rem}
+#warning{opacity:1;max-width:540px;text-align:center;font-weight:bold}
+#warning:not(:empty){padding:10px 18px;background:#ffdfd8;color:#49152c;border-radius:14px}
+#screen .seal{background:#ffdb63;color:#211c36;font-weight:800;border:2px solid #211c36;border-radius:999px;padding:6px 16px}
+#screen .code{font-size:2rem;letter-spacing:.15em;font-variant-numeric:tabular-nums}
+#screen .qr{width:198px;max-width:100%;border-radius:16px;background:white;image-rendering:pixelated}
+.view{position:relative;width:100%;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse at center,#3e375e,#201e32);display:grid;place-items:center;min-height:155px}
+.view video{display:block;width:100%;height:clamp(180px,41dvh,560px);object-fit:contain;position:relative;grid-area:1/1}
+.view .standby{grid-area:1/1;color:#fff6ec;font-size:1.1rem;font-weight:800;padding:28px}
+.view .self{position:absolute;width:23%;max-width:200px;height:33%;object-fit:cover;right:12px;bottom:12px;border:2px solid #fff;border-radius:14px;background:#292341;transform:scaleX(-1)}
+.view video.audio{height:1px;opacity:0}
+#panels{width:100%;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:16px;min-width:0}
+#panels section{display:grid;gap:14px;justify-items:center;width:min(100%,750px);margin:auto;grid-template-columns:minmax(0,1fr)}
+#panels button{box-shadow:none}
+#panels canvas{width:100%;height:auto;max-width:680px;border:2px solid #201e32;touch-action:none;border-radius:16px;background:#fff}
+#panels .chat{width:100%;display:flex;flex-direction:column;overflow:auto;gap:8px;max-height:35dvh;text-align:left}
+#panels .chat div{padding:9px 14px;border-radius:16px;color:#242036;background:#dcd7ff;max-width:90%;white-space:pre-wrap}
+#panels .chat .mine{align-self:end;background:#b3eee5}
+#panels video{width:100%;max-height:42dvh;background:#161426;border-radius:16px}
+#panels form{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#panels a{font-weight:800;text-decoration:underline}
+#panels .swatch{width:35px;height:35px;border:2px solid #201e32;border-radius:50%}
+#panels .swatch[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:560px){
+  #screen .row{gap:8px}
+  #screen .btn{font-size:.86rem;padding:8px 10px}
+  #screen.in-call{padding:10px}
+  header{padding:14px 0 18px}
+  .view video{height:32dvh}
+}
+#screen .tick{display:flex;align-items:center;justify-content:center}
+#screen .tick input[type=checkbox]{width:22px;height:22px}
+#screen input[type=file]{font-size:.87rem;overflow:hidden}
+#screen .chat:empty{display:none}
+#screen .row{display:flex;align-items:center}
+.view:has(video:not(.audio):not(.self):not([hidden])) .standby {visibility:hidden}

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://api.frankfurter.dev/v1/latest https://unoqhhhhrcwwyzlohmsw.supabase.co/rest/v1/site_tools; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://api.frankfurter.dev/v1/latest https://unoqhhhhrcwwyzlohmsw.supabase.co/rest/v1/site_tools https://unoqhhhhrcwwyzlohmsw.supabase.co/rest/v1/site_admins https://unoqhhhhrcwwyzlohmsw.supabase.co/auth/v1/ https://unoqhhhhrcwwyzlohmsw.supabase.co/rest/v1/rpc/site_live; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="theme-color" content="#fffcf4">
@@ -16,7 +16,7 @@
   <link rel="preload" href="../fonts/PlaypenSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../css/styles.css?v=12">
   <link rel="stylesheet" href="tools.css?v=5">
-  <link rel="stylesheet" href="games.css?v=1">
+  <link rel="stylesheet" href="games.css?v=2">
 </head>
 <body class="profile-page">
   <header class="page-bar showcase-nav">
@@ -27,16 +27,18 @@
     <button id="theme" class="theme-switch" type="button" aria-label="Tema"></button>
     <span class="lang-slot"></span>
   </header>
+  <aside class="live-slot"><a class="btn btn-primary" id="live-link" hidden><span aria-hidden="true">🔒</span> Özel Odam</a></aside>
   <main id="tools" data-hub="games">
     <noscript>JavaScript’i etkinleştirin. <span lang="en">Enable JavaScript to use these tools.</span></noscript>
     <div class="loader" role="status" aria-label="Yükleniyor"><img src="../favicon.svg" width="58" alt=""><span></span></div>
   </main>
   <aside class="install" id="install"></aside>
   <footer><span>Aytaç Abay</span><a href="credits.html">Açık kaynak · Open source</a></footer>
-  <script src="../js/i18n.js?v=12"></script>
+  <script src="../js/i18n.js?v=13"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js?v=9"></script>
   <script src="../js/toolkit.js?v=5"></script>
+  <script type="module" src="../live/access.js"></script>
   <script type="module" src="main.js?v=5"></script>
   <script type="module" src="install.js"></script>
 </body>

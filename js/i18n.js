@@ -1,5 +1,6 @@
 (function () {
   const english = {
+    "Özel Odam": "My private room",
     "Eğlence": "Play",
     "Eğlence · Aytaç Abay": "Play · Aytaç Abay",
     "Özel site notlarım": "Private bookmarks",
