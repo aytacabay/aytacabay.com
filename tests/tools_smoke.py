@@ -38,7 +38,10 @@ def test_catalog(page, url, folder):
     page.goto(url + "tools/?lang=tr")
     page.wait_for_selector(".card")
     ids = page.evaluate("Toolbox.registry.map(tool => tool.id)")
-    assert len(set(ids)) == len(ids) == page.locator(".card").count()
+    total = page.locator(".card").count()
+    page.goto(url+"tools/games.html?lang=tr")
+    page.wait_for_selector(".card")
+    assert len(set(ids)) == len(ids) == total + page.locator(".card").count()
     page.locator(".star").first.click()
     page.locator("[data-key=stars]").click()
     assert page.locator(".card").count() == 1

@@ -38,7 +38,8 @@
     return "index.html?lang=" + I18n.lang + previewQuery();
   }
   const aboutLink = () => `<a class="about-link" href="hakkimda.html?lang=${I18n.lang}">${t("Hakkımda")}</a>
-    <a class="about-link tools-link" href="tools/?lang=${I18n.lang}">${t("Araçlar")}</a>`;
+    <a class="about-link tools-link" href="tools/?lang=${I18n.lang}">${t("Araçlar")}</a>
+    <a class="about-link fun-link" href="tools/games.html?lang=${I18n.lang}">${t("Eğlence")}</a>`;
   const brand = () => `<a class="brand" aria-label="${t("Uygulamalarım")}" href="${home()}"><img src="favicon.svg" width="46" alt="" />${t("Uygulamalarım")}</a>`;
   const arrow = '<svg width="25" height="22" viewBox="0 0 25 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11h20m-8-8 8 8-8 8"/></svg>';
   const decoration = `<svg class="art" viewBox="0 0 500 500" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

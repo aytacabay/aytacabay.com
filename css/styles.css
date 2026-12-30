@@ -545,3 +545,14 @@ dialog { color: var(--ink); }
 #directory-dialog li {border-top:1px solid var(--line);padding:14px 0;}
 #directory-dialog li strong {margin-right:auto;}
 #directory-dialog li button {padding:5px 12px;font-size:.87rem;}
+.page-bar .fun-link {margin-left:0;}
+@media(max-width:760px){
+  .page-bar:has(.fun-link){width:96%;gap:4px;}
+  .page-bar:has(.fun-link) .about-link{padding-inline:3px;font-size:.8rem;}
+}
+@media(max-width:410px){
+  .page-bar:has(.fun-link){gap:2px;}
+  .page-bar:has(.fun-link) .about-link{font-size:.73rem;}
+  .page-bar:has(.fun-link) :is(.picker summary,.lang-toggle,.theme-switch){min-width:34px;width:34px;padding:3px;}
+  .page-bar:has(.fun-link) .brand img {width:27px;}
+}

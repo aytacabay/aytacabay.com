@@ -32,7 +32,7 @@ Yeni kurulumda `supabase/schema.sql` sonrasında `supabase/profile.sql` dosyası
 
 [TR](https://aytacabay.com/tools/?lang=tr) · [EN](https://aytacabay.com/tools/?lang=en) · [Kaynak ve lisanslar](https://aytacabay.com/tools/credits.html)
 
-Yedi kategoride 48 araç bulunur. Üyelik gerekmez. Dosya işlemleri cihazda yapılır. Favoriler, son kullanılan araçlar, dil, tema ve son genel liste bu tarayıcıda saklanır. Supabase üzerinden yalnızca genel liste okunur. Supabase geçici olarak yanıt vermezse son yerel liste, o da yoksa paketlenmiş varsayılanlar kullanılır. Bu nedenle görünürlük ayarı bir erişim denetimi sağlamaz. Kod herkese açıktır.
+Araçlar sayfasında 41 araç, [Eğlence](tools/games.html) sayfasında 19 oyun ve etkinlik bulunur. Üyelik gerekmez. Dosya işlemleri cihazda yapılır. Favoriler, son kullanılan araçlar, dil, tema ve son genel liste bu tarayıcıda saklanır. Supabase üzerinden yalnızca genel liste okunur. Supabase geçici olarak yanıt vermezse son yerel liste, o da yoksa paketlenmiş varsayılanlar kullanılır. Bu nedenle görünürlük ayarı bir erişim denetimi sağlamaz. Kod herkese açıktır.
 
 **Not defteri** klasörleri ve Markdown notlarını bu tarayıcının yerel depolama alanına kaydeder. Notlar şifrelenmez ve cihazlar arasında eşitlenmez. Site verilerini temizlemeden önce JSON yedeği alın. Çöp kutusu da aynı depodadır.
 
@@ -124,3 +124,13 @@ GitHub Pages ayarlarında özel alan adının DNS ve sertifika durumunu kontrol 
 `python3 tests/leisure_smoke.py` ile bağlantı araması, yönetim panelinden yayımlama, ses yüzdeleri, iki kişilik oyunlar ve karaoke kaydı denetlenir. Bu test, yönetim API’sini ve mikrofonu taklit eder.
 
 Python Playwright ve Chromium kurulu bir ortamda proje kökünden `python3 tests/tools_smoke.py` çalıştırın. Test yerel HTTP sunucusu kullanır, Supabase ve kur yanıtlarını taklit eder ve beklenmeyen ağ isteklerini engeller. İki dilde dar ekran, favoriler, QR üretme ve okuma, görselden PDF ve hatalı JSON akışlarını kontrol eder.
+
+### Eğlence
+
+`/tools/games.html?lang=tr` ve `/tools/games.html?lang=en` aynı kataloğu kullanır. Eski oyun bağlantıları çalışır. Yönetim panelinde oyunların görünürlüğü ve başlıkları araçlarla aynı listeden düzenlenir.
+
+Yeni 12 oyun tek cihazda çalışır. Oyuncu adları, özel ödül ve gizli cevaplar yalnızca oyun sırasında bellekte tutulur. Alnımdaki Ne? oyununda eğim kontrolü isteğe bağlıdır. İzin gerekmeyen düğmeler de kullanılabilir. Hava Hokeyi iki dokunuşu veya WASD ve yön tuşlarını destekler.
+
+Pişti'de tek kartı eşiyle almak 10, iki valeyle pişti 20 puandır. Son kalan kartları son eli alan toplar. Aslar ve valeler birer, sinek ikili 2, karo onlu 3 puan eder. Kart çoğunluğuna 3 puan eklenir. Eşitlikte ek puan yoktur.
+
+Yerel test için Python Playwright ve Chromium ile `python3 tests/night_smoke.py` çalıştırılır.

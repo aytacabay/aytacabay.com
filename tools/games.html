@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob: https://api.frankfurter.dev/v1/latest https://unoqhhhhrcwwyzlohmsw.supabase.co/rest/v1/site_tools; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="theme-color" content="#fffcf4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <script src="theme.js?v=3"></script>
+  <title>Eğlence · Aytaç Abay</title>
+  <meta name="description" content="İki kişilik oyunlar, kart oyunları, sessiz sinema ve karaoke.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/PlaypenSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/styles.css?v=12">
+  <link rel="stylesheet" href="tools.css?v=5">
+  <link rel="stylesheet" href="games.css?v=1">
+</head>
+<body class="profile-page">
+  <header class="page-bar showcase-nav">
+    <a class="brand" aria-label="Uygulamalarım" href="../"><img src="../favicon.svg" width="46" alt="">Uygulamalarım</a>
+    <a class="about-link" href="../hakkimda.html">Hakkımda</a>
+    <a class="about-link tools-link" href="./">Araçlar</a>
+    <a class="about-link fun-link" href="games.html" aria-current="page">Eğlence</a>
+    <button id="theme" class="theme-switch" type="button" aria-label="Tema"></button>
+    <span class="lang-slot"></span>
+  </header>
+  <main id="tools" data-hub="games">
+    <noscript>JavaScript’i etkinleştirin. <span lang="en">Enable JavaScript to use these tools.</span></noscript>
+    <div class="loader" role="status" aria-label="Yükleniyor"><img src="../favicon.svg" width="58" alt=""><span></span></div>
+  </main>
+  <aside class="install" id="install"></aside>
+  <footer><span>Aytaç Abay</span><a href="credits.html">Açık kaynak · Open source</a></footer>
+  <script src="../js/i18n.js?v=12"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js?v=9"></script>
+  <script src="../js/toolkit.js?v=5"></script>
+  <script type="module" src="main.js?v=5"></script>
+  <script type="module" src="install.js"></script>
+</body>
+</html>

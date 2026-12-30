@@ -10,6 +10,19 @@
     games: ["Oyunlar", "Games"]
   };
   const registry = [
+    ["mime", "games", "play", "Sessiz Sinema", "Charades", "Konuşmadan canlandır. Süre dolmadan kaçını bileceksiniz?", "Act without a word. How many can you guess together?"],
+    ["pisti", "games", "layout", "Pişti", "Pişti", "Kartları eşleştir, yerdeki tek karta pişti yap.", "Match ranks and capture a lone card for a bonus."],
+    ["who", "games", "heart", "Kim Daha Çok?", "Who’s More Likely?", "İsimlerinizi gizlice seçin, cevapları birlikte açın.", "Pick a name in secret, then reveal both votes."],
+    ["forehead", "games", "play", "Alnımdaki Ne?", "On My Forehead", "Telefonu alnına tut, ipuçlarını dinle ve tahmin et.", "Hold up your phone, listen to clues and guess."],
+    ["forbidden", "games", "lines", "Yasaklı Kelimeler", "Forbidden Words", "Beş yasaklı sözcüğü kullanmadan anlat.", "Give clues without saying any of five forbidden words."],
+    ["dare", "games", "heart", "Doğruluk mu Cesaret mi?", "Truth or Dare", "Sırayla bir soru ya da küçük bir meydan okuma seçin.", "Take turns choosing a question or a playful challenge."],
+    ["know", "games", "heart", "Beni Ne Kadar Tanıyorsun?", "How Well Do You Know Me?", "Önce kendi cevabını yaz, sonra partnerin tahmin etsin.", "Write your answer and let your partner guess."],
+    ["sketch", "games", "brush", "Çiz ve Bil", "Draw & Guess", "Gizli kelimeyi parmağınla çiz, partnerin bilsin.", "Draw the secret prompt for your partner to guess."],
+    ["five", "games", "clock", "5 Saniye", "Five Seconds", "Aklına gelen üç örneği beş saniyede söyle.", "Name three things before five seconds run out."],
+    ["never", "games", "heart", "Hiç Yapmadım", "Never Have I Ever", "Aynı deneyimi yaşadınız mı? Gizlice cevaplayın.", "Compare experiences one secret vote at a time."],
+    ["hockey", "games", "play", "Hava Hokeyi", "Air Hockey", "İki parmak, iki kale. İlk beş golü atan kazanır.", "Two paddles, two goals. First to five wins."],
+    ["mystery", "games", "search", "Dedektif İkilisi", "Detective Duo", "İpuçlarını birleştirin ve şüphelileri eleyin.", "Follow the clues together and rule out suspects."],
+
     ["links","daily","globe","Yararlı Links","Useful links","Başka ekiplerin araçlarını keşfet. Konuya veya eklenme tarihine göre filtrele.","Discover projects by other creators. Filter by topic or date added."],
     ["clouds","games","play","Bulut İkilisi","Cloud Duo","İki kişilik platform macerası. Kendi yıldızlarını topla ve arkadaşınla kapıya ulaş.","A two-player platformer. Grab your stars and reach the gate together."],
     ["karaoke","games","mic","Karaoke","Karaoke","Altyapını ve sözlerini aç, solo veya düet söyle, performansını kaydet.","Load your backing track and lyrics, sing solo or a duet and record your take."],

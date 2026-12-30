@@ -5,6 +5,7 @@
 
   function render() {
     const lang = I18n.lang;
+    document.querySelector(".fun-link").href = "tools/games.html?lang=" + lang;
     el("tools-link").href = "tools/?lang=" + lang;
     for (const link of links) link.href = "index.html?lang=" + lang;
     if (!profile) return;
