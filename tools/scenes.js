@@ -3,7 +3,7 @@ export function landscape(canvas){
   const c=canvas.getContext("2d",{alpha:false});
   const sin=Math.sin,cos=Math.cos,pi=Math.PI;
   const noise=n=>Math.abs(sin(n*164.187)*519.629)%1;
-  let mode="cafe",running=false,frame=0,last=0,clock=0,visible=true;
+  let weather="rain",mode="cafe",running=false,frame=0,last=0,clock=0,visible=true;
   function box(x,y,w,h,fill,r=0){
     c.fillStyle=fill;
     if(!r){c.fillRect(x,y,w,h);return;}
@@ -61,7 +61,29 @@ export function landscape(canvas){
       const x=noise(i*.325)*1300+sin(t+i)*4;
       box(x,519+y,10+noise(i)*45,2,noise(i*4)>.6?"#f7b57669":"#7591d36b");
     }
-    rain(t);
+    if(mode==="storm"){
+      // Look out over the bay from the bridge rather than through a window.
+      for(let j=0;j<3;j++){
+        const x=270+j*415;
+        const height=j===1?86:201;
+        for(const d of [-1,1]){
+          for(let i=1;i<13;i++){
+            const f=i/13;
+            line(x,height+25+i*7,x+d*f*210,548,"#26314f",2);
+          }
+        }
+        box(x-9,height,18,553-height,"#16223e");
+        dot(x,height,4,4,"#ffb68a");glow(x,height,36,"#f581687d");
+      }
+      box(0,548,1280,16,"#0a1932");
+      for(let i=0;i<32;i++){
+        const x=(noise(i+9)*1280+t*(55+noise(i)*41))%1280;
+        box(x,541,9,4,"#ffdf9b");box(1280-x,546,7,3,"#ff715d");
+      }
+      weatherLayer(t);
+      return;
+    }
+    weatherLayer(t);
     for(const x of [0,388,882,1250]) {box(x,0,30,720,"#10192c");box(x,0,3,720,"#687698");}
     box(0,0,1280,30,"#10192c");box(0,645,1280,80,fade(645,720,"#51373d","#211925"));
     box(0,0,1280,720,fade(0,720,"#00122f28","#422f7311","#20152c33"));
@@ -191,9 +213,136 @@ export function landscape(canvas){
     dot(640,797,928,151,"#1b1b2b");dot(640,802,920,146,"#101220");
     dot(640,714,173,23,"#28263b");box(596,697,88,4,"#eeae72",2);
   }
+  function weatherLayer(t){
+    if(weather==="rain"||weather==="storm"){
+      if(weather==="storm"){
+        box(0,0,1280,720,"#1220405a");
+        // A single slow bank of light, no flashing lightning.
+        const pulse=Math.max(0,cos((t-2)*.52))**12;
+        glow(882,85,670,"rgba(189,204,255,"+(.08+pulse*.36)+")");
+        rain(t*1.6+8);
+      }
+      rain(t);
+    }else if(weather==="snow"){
+      for(let i=1;i<240;i++){
+        const d=noise(i),y=(773*noise(i*7)+t*(25+56*d))%770;
+        dot((noise(i*9)*1350+45*sin(i+t*.6)+t*12+1350)%1350-35,y-20,1+2.5*d,1+2*d,"#f5fcffbd");
+      }
+    }else if(weather==="fog"){
+      box(0,0,1280,720,"#c7dcea28");
+      for(let i=0;i<12;i++)dot((190*i+t*(12+i)+2100)%2100-410,300+180*noise(i)+sin(t*.4+i)*22,405,62,"#d3e6f520");
+    }else if(weather==="leaves"){
+      for(let i=1;i<54;i++){
+        const a=i+t*(.5+noise(i)),y=(noise(i*9)*820+t*(24+40*noise(i)))%820;
+        dot((noise(i)*1400+t*62+72*sin(a)+1400)%1400-60,y-40,7,2+2*cos(a),i%2?"#ffc459be":"#d16c36cb",a);
+      }
+    }
+  }
+  function stars(t){
+    for(let i=1;i<=190;i++){
+      const r=.85+.53*sin(t*1.4+i);
+      dot(noise(i)*1280,noise(i*3)*350,r,r,"#ffeedecc");
+    }
+    const s=t%14;
+    if(s<1.4)line(825-s*195,47+s*86,913-s*195,8+s*86,"rgba(255,246,209,"+sin(s*pi/1.4)*.7+")",2);
+  }
+  function pine(x,y,h,color){
+    box(x-h*.022,y-h*.36,h*.044,h*.36,color);
+    for(let k=0;k<4;k++){
+      const w=h*(.10+k*.045),a=y-h+k*h*.17;
+      path(color,x,a,x-w,a+h*.36,x+w,a+h*.36);
+    }
+  }
+  function valley(t){
+    const winter=mode==="snow",forest=mode==="forest",train=mode==="train",night=mode==="aurora";
+    const sky=forest?["#4c8e9a","#ffcb81"]:winter?["#344878","#f8b8b0"]:train?["#865e91","#ffb37c"]:["#091338","#196274"];
+    box(0,0,1280,720,fade(0,440,...sky));
+    if(night){
+      stars(t);
+      for(let j=0;j<2;j++){
+        const ribbon=fade(-240,6,"#7394ff00",j?"#58fbd832":"#b993fa34",j?"#71ffd993":"#ab96ff80","#70ffcd00");
+        c.save();
+        for(let x=0;x<1280;x+=4){
+          const y=178+65*sin(.005*x+t*.36+j)+34*cos(x*.011-t*.53+2*j)+50*j+noise(x)*6;
+          c.setTransform(1,0,0,1,x,y);
+          c.globalAlpha=.75+noise(x)*.25;
+          box(0,-240,4,246,ribbon);
+        }
+        c.restore();
+      }
+    }else{
+      dot(890,224,62,62,"#fff7dc");glow(890,224,243,"#ffe5a2aa");
+      for(let i=0;i<10;i++)dot((i*240+t*8)%1720-220,100+noise(i)*150,156,7+noise(i)*13,"#fffbe62b");
+    }
+    const colors=forest?["#81998a","#476c63","#224645","#0d2d32"]:winter?["#958ab0","#67668a","#394866","#192d48"]:train?["#b3737b","#734360","#413454","#211f37"]:["#244360","#17304a","#0b2037","#071626"];
+    for(let k=0;k<3;k++){
+      const offset=train?t*23*(k+1):0;
+      const ridge=x=>322+64*k+sin((x+offset)*.008+k*2)*57+23*cos((x+offset)*.021-k)+16*sin((x+offset)*.04);
+      c.beginPath();c.moveTo(0,720);
+      for(let x=0;x<=1280;x+=8)c.lineTo(x,ridge(x));
+      c.lineTo(1280,720);c.fillStyle=colors[k];c.fill();
+      if(k)for(let i=0;i<70;i++){
+        const x=(i*22+1530-offset%1540)%1540-65;
+        pine(x,ridge(x)+16,24+noise(i)*68,colors[k]);
+      }
+    }
+    if(night||forest){
+      box(0,480,1280,240,fade(480,720,forest?"#edb87c":"#4a92a1",colors[3]));
+      for(let i=1;i<184;i++)box(noise(i)*1290+18*sin(t+i),483+noise(i*7)*210,36+26*sin(i+t),2,"#f0ffeb42");
+      for(let i=0;i<26;i++){
+        const x=(i%2?1280:0)+(i%2?-1:1)*noise(i)*268;
+        pine(x,696-noise(i*4)*142,99+noise(i*8)*357,colors[3]);
+      }
+      if(forest)for(let i=0;i<26;i++)glow(1280*noise(i)+17*sin(t+i),359+344*noise(i*5)+23*cos(t*.7+i),6+4*sin(t+i),"#ffef80");
+    }else if(winter){
+      dot(652,810,1250,308,fade(510,720,"#dfdcf1","#879dc3"));
+      for(let i=1;i<18;i++)pine((i*86)%1330,544+noise(i)*97,88+noise(i*5)*180,colors[3]);
+      box(486,427,308,156,"#5a3947");box(714,348,29,80,"#58384c");
+      for(let i=1;i<18;i++){
+        const p=(t*.14+i/18)%1;
+        dot(730+p*75+sin(p*9)*17,349-168*p,8+29*p,12+14*p,"rgba(251,233,228,"+.11*(1-p)+")");
+      }
+      path("#392944",438,443,639,302,839,443);path("#ede1ee",428,434,639,290,850,434,814,434,639,319,464,434);
+      box(609,482,62,101,"#2a253b");
+      for(let x of [523,704]){
+        box(x,480,52,58,"#ffcd78");box(x+23,480,5,58,"#7b4943");box(x,508,52,5,"#7b4943");
+        glow(x+26,512,114+6*sin(t*2),"#ffb35378");
+      }
+      dot(400,754,1020,174,"#c7cfe8");pine(126,710,505,"#192637");pine(1082,695,414,"#192637");
+    }else{
+      for(let i=0;i<12;i++)pine(((i*133-t*245)%1596+1596)%1596-120,610,160+noise(i)*153,colors[3]);
+      box(0,575,1280,145,"#241c35");box(0,575,1280,12,"#c69572");
+      for(const x of [0,304,976,1240])box(x,0,40,577,"#211b30");
+      box(0,0,1280,41,"#211b30");cup(t,905,582);
+    }
+  }
+  function coast(t){
+    box(0,0,1280,720,fade(0,360,"#474c92","#f08288","#ffce83"));
+    dot(640,280,77,77,"#fff0c2");glow(640,284,241,"#ffba63b8");
+    box(0,345,1280,375,fade(345,720,"#cc7790","#354a80","#13284a"));
+    for(let i=0;i<330;i++){
+      const d=noise(i),y=349+340*d;
+      box(640+(noise(i*7)-.5)*(163+460*d)+sin(t+i)*22,y,25+22*sin(i+2*t),2+2*d,"#ffd29578");
+    }
+    for(let i=0;i<6;i++){
+      const y=455+i*52;
+      c.beginPath();c.moveTo(0,720);
+      for(let x=0;x<=1280;x+=8)c.lineTo(x,y+sin(t+i+x*.009)*14+cos(t*1.35+x*.024+i)*6);
+      c.lineTo(1280,720);c.fillStyle="#142a5266";c.fill();c.strokeStyle="#ffd5b448";c.stroke();
+    }
+    path("#1b2642",0,285,109,313,229,419,0,492);
+    box(85,191,27,150,"#34273e");box(80,174,37,24,"#ffd88a");
+    path("#34273e",70,174,98,151,126,174);glow(98,186,79+sin(t)*28,"#ffdf88bd");
+    for(let i=0;i<4;i++){
+      const x=(t*38+70*i)%1500-80,y=120+noise(i)*110;
+      for(const d of [-1,1])line(x,y,x+d*15,y+6*sin(t*3+i),"#49394d",3);
+    }
+  }
   function draw(){
     c.save();
-    ({cafe,fire,road,rain:windowView})[mode](clock);
+    ({cafe,fire,road,rain:windowView,storm:windowView,train:valley,aurora:valley,
+      snow:valley,forest:valley,coast})[mode](clock);
+    if(!["rain","storm","cafe"].includes(mode))weatherLayer(clock);
     if(mode==="rain")cup(clock,952,619);
     const v=c.createRadialGradient(640,350,240,640,350,770);v.addColorStop(0,"#00000000");v.addColorStop(1,"#09051b73");box(0,0,1280,720,v);
     c.restore();
@@ -208,5 +357,5 @@ export function landscape(canvas){
   }
   if("IntersectionObserver" in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update();}).observe(canvas);
   document.addEventListener("visibilitychange",update);
-  return {set(value,move){mode=value;running=move;update();}};
+  return {set(value,move,sky){mode=value;running=move;weather=sky;update();}};
 }

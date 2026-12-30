@@ -14,6 +14,12 @@ Aytaç Abay için ücretsiz, statik bir uygulama vitrini. GitHub Pages için yap
 
 Yönetim panelinde ad, kısa açıklama, hakkında metni, ikon, mağaza/indirme bağlantıları, ekran görüntüsü yükleme, gizlilik politikası ve kullanım koşulları eklenip düzenlenebilir. Uygulama silinebilir, vitrin sırası değiştirilebilir, taslak veya yayında olarak işaretlenebilir ve kaydetmeden genel sayfa önizlenebilir. Kayıttan sonra mağaza için sayfa adresleri panelde görünür. Vitrinde yalnızca yayında olan uygulamalar görünür.
 
+## Tema ve yararlı siteler
+
+Sayfa başlığındaki düğme açık ve koyu görünüm arasında geçiş yapar. İlk açılışta sistem tercihi kullanılır. Önceden Araçlar sayfasında seçilen tema da dahil olmak üzere seçim tarayıcıdaki tüm sayfalarda ve sekmelerde geçerlidir.
+
+Yönetim panelindeki **Yararlı siteler** bölümünde başlık, bağlantı ve not saklayabilir, arama yapabilir ve kayıtları düzenleyebilirsiniz. Yalnızca HTTP ve HTTPS bağlantıları kabul edilir. Kayıtlar yönetici adına göre bu tarayıcının yerel depolamasında tutulur. Site verileri temizlenirse silinir. Başka cihaza taşımak için JSON olarak dışa ve içe aktarın. Aynı adres ikinci kez eklenmez. Kayıtlar ve yedekler şifrelenmez. Parola veya erişim anahtarı kaydetmeyin.
+
 ## Hakkımda
 
 Vitrinin üst menüsündeki **Hakkımda** bağlantısı `hakkimda.html` sayfasını açar. Dil bağlantıları `?lang=tr` ve `?lang=en` ile paylaşılabilir. Profil yalnızca kendi sayfası veya paneldeki profil düzenleyicisi açıldığında okunur.
@@ -40,7 +46,8 @@ Yedi kategoride 42 araç bulunur. Üyelik gerekmez. Dosya işlemleri cihazda yap
 - Katmanlı fotoğraf düzenleme, HEIC dönüştürme, arka plan kaldırma, filigran, kolaj, perspektif düzeltmeli belge tarama ve Türkçe/İngilizce OCR.
 - Ses kaydı, ses ve video birleştirme, videodan GIF, sesli okuma, parola ve UUID üretimi.
 - Apple bölümünde iPhone ve iPad için iki dilde ayrı mağaza görselleri, uygulama ikonu ve ZIP çıktısı. Oyunlar bölümünde Güneş Koşusu ve İkimiz.
-- Odak sayacı ve Ortam TV ortak sahneleri ve sesleri kullanır. Kafe, yağmurlu pencere, sahil yolu veya şömine seçilebilir. Sesler kullanıcı başlatınca yüklenir.
+- Odak sayacı ile Ortam TV arasında sayfayı yenilemeden geçiş yapılır. Sesler sayaca bağlanabilir veya bağımsız çalabilir. Çalışma ve mola süreleri, genel ses düzeyi, 10 sahnenin ayrı ses karışımları ve hava efektleri tarayıcıda saklanır. Aktif sayaç tam ekranda ve Ortam TV'de de görünür. Süre dolunca sonraki aşamayı kullanıcı başlatır. Sayaç için sekmeyi açık tutun.
+- 15 sesin beşi yerel ses dosyasıdır. Diğer on ses cihazda üretilir. Yalnızca dinlemeye başladığınız sesler yüklenir. Yağmur, fırtına, kar, sis ve sonbahar yaprakları sahneden bağımsız görsel efektlerdir. Konum veya hava servisi kullanılmaz.
 
 ### Çevrimdışı kullanım
 
@@ -108,5 +115,7 @@ Depo kökünden yayınlanacak şekilde düz HTML/CSS/JS kullanıldı. `.nojekyll
 GitHub Pages ayarlarında özel alan adının DNS ve sertifika durumunu kontrol edin. Sertifika hazır olduğunda **Enforce HTTPS** seçeneğini etkinleştirin. Yönetici girişi için HTTPS kullanın. Yerel testlerde gerçek hesap yerine sahte kimlik ve katalog yanıtları kullanın.
 
 ## Araçlar için regresyon testi
+
+`python3 tests/focus_smoke.py` ile sayaç, ses, sahne, tam ekran, sayfalar arası tema ve yerel bağlantı kayıtlarını kontrol edebilirsiniz. Test kendi yerel sunucusunu çalıştırır ve oturumu taklit eder. İsteğe bağlı `CHROMIUM_PATH` değişkeniyle tarayıcı yolu verilebilir.
 
 Python Playwright ve Chromium kurulu bir ortamda proje kökünden `python3 tests/tools_smoke.py` çalıştırın. Test yerel HTTP sunucusu kullanır, Supabase ve kur yanıtlarını taklit eder ve beklenmeyen ağ isteklerini engeller. İki dilde dar ekran, favoriler, QR üretme ve okuma, görselden PDF ve hatalı JSON akışlarını kontrol eder.

@@ -128,9 +128,23 @@ async function openTool() {
   root.replaceChildren(heading(),host,privacy());
   host.append(hint("Yükleniyor…","Loading…"));
   try {
-    const module = await import("./"+engines[active.id]+".js?v=2");
+    const engine=engines[active.id];
+    const module = await import("./"+engine+".js?v="+(engine==="focus"||engine==="daily"?"3":"2"));
     host.replaceChildren();
-    await module.mount(workspace(host),active.id);
+    const ui=workspace(host);
+    if(engine==="focus"){
+      const other=tools.find(tool=>tool.id===(active.id==="timer"?"ambience":"timer"));
+      if(other)ui.switchMode=next=>{
+        active=tools.find(tool=>tool.id===next);
+        history.replaceState(null,"",link(active.id));
+        root.dataset.tool=active.id;
+        root.firstChild.replaceWith(heading());
+        header();
+        recent=[active.id,...recent.filter(f=>f!==active.id)].slice(0,8);
+        save("recent",recent);
+      };
+    }
+    await module.mount(ui,active.id);
     recent = [active.id,...recent.filter(f=>f!==active.id)].slice(0,8);
     save("recent",recent);
   } catch {

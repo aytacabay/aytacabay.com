@@ -62,51 +62,82 @@ function dates({fields}) {
   fields.oninput=render;
   render();
 }
-export function timer({fields}) {
-  const work=number(25,1,180,1),rest=number(5,1,60,1);
-  const out=el("div",{className:"metric"});
+export function timer({fields,screen,onRun,settings={},save}) {
+  const work=number(settings.work??25,1,180,1),rest=number(settings.rest??5,1,60,1);
+  const out=el("div",{className:"focus-time",role:"timer"});
+  const progress=el("progress",{max:1,value:0,ariaHidden:"true"});
   const status=el("strong",{role:"status"});
-  let nextBreak=false,seconds=1500,until,interval;
-  const start=button(L("Başlat","Start"),()=>{
-    if (interval) {
-      clearInterval(interval); interval=null;
-      start.replaceChildren(L("Devam","Resume"));
+  const floating=el("div",{className:"focus-clock"});
+  const overlay=button("",()=>start.click());
+  const clockLabel=el("span");
+  floating.append(clockLabel,overlay);
+  screen.append(floating);
+  let nextBreak=false,remaining=0,duration=0,until=0,interval=null,started=false,completed=false;
+  const start=button("",()=>{
+    if(interval!==null) {
+      tick();
+      if(interval===null)return;
+      halt();
+      paint();
       return;
     }
     if (!work.reportValidity() || !rest.reportValidity()) return;
-    work.disabled=rest.disabled=true;
-    until=Date.now()+seconds*1000;
-    start.replaceChildren(L("Duraklat","Pause"));
+    work.disabled=rest.disabled=started=true;
+    status.replaceChildren(nextBreak?L("Mola","Break"):L("Odak","Focus"));
+    until=Date.now()+remaining;
     interval=setInterval(tick,250);
-    tick();
-  },true);
-  function paint() {
-    out.textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
-  }
-  function tick() {
-    seconds=Math.max(0,Math.ceil((until-Date.now())/1000));
-    if (seconds===0) {
-      clearInterval(interval);
-      interval=null;
-      nextBreak=!nextBreak;
-      reset();
-      status.replaceChildren(nextBreak?L("Süre doldu. Mola zamanı!","Time’s up. Take a break!"):L("Mola bitti.","Break finished."));
-    }
+    onRun(true);
     paint();
+  },true);
+  function halt(){
+    if(interval===null)return;
+    clearInterval(interval);
+    interval=null;
+    onRun(false);
   }
-  function reset() {
-    work.disabled=rest.disabled=false;
-    seconds=((nextBreak ? rest : work).valueAsNumber||0)*60;
-    start.replaceChildren(nextBreak?L("Molayı başlat","Start break"):L("Başlat","Start"));
+  function paint(){
+    const seconds=Math.ceil(remaining/1000);
+    const str=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
+    if(out.textContent!==str)out.textContent=str;
+    progress.value=duration ? Math.max(0,1-remaining/duration) : 0;
+    const action=interval!==null?t("Duraklat","Pause"):started?t("Devam","Resume"):
+      nextBreak?t("Molayı başlat","Start break"):t("Başlat","Start");
+    if(start.textContent!==action)start.textContent=overlay.textContent=action;
+    const caption=(nextBreak?t("Mola","Break"):t("Odak","Focus"))+" · "+str;
+    if(clockLabel.textContent!==caption)clockLabel.textContent=caption;
+    floating.classList.toggle("compact",fields.hidden);
+    floating.hidden=fields.hidden && !started && !completed;
+  }
+  function tick(){
+    if(interval===null)return;
+    const previous=Math.ceil(remaining/1000);
+    remaining=Math.max(0,until-Date.now());
+    if(!remaining){
+      halt();
+      nextBreak=!nextBreak;
+      reset(true);
+      status.replaceChildren(nextBreak?L("Mola zamanı!","Break time!"):L("Mola bitti.","Break finished."));
+    } else if(Math.ceil(remaining/1000)!==previous)paint();
+  }
+  function reset(finished=false){
+    work.disabled=rest.disabled=started=false;
+    completed=finished;
+    duration=remaining=((nextBreak?rest:work).valueAsNumber||0)*60000;
     status.replaceChildren(nextBreak?L("Mola","Break"):L("Odak","Focus"));
     paint();
   }
-  fields.append(grid(label(L("Odak (dk)","Focus (min)"),work),label(L("Mola (dk)","Break (min)"),rest)),status,out,
-    row(start,button(L("Sıfırla","Reset"),()=>{ clearInterval(interval); interval=null; nextBreak=false; reset(); })),
-    hint("Sayacı kullanırken bu sekmeyi açık tut.","Keep this tab open while using the timer."));
-  fields.oninput=reset;
+  const resetButton=button(L("Sıfırla","Reset"),()=>{halt();nextBreak=false;reset();});
+  fields.append(row(status,out,start,resetButton),progress,
+    grid(label(L("Odak (dk)","Focus (min)"),work),label(L("Mola (dk)","Break (min)"),rest)));
+  for(const control of [work,rest])control.oninput=()=>{
+    if(work.validity.valid&&rest.validity.valid)save({work:+work.value,rest:+rest.value});
+    reset();
+  };
+  document.addEventListener("visibilitychange",tick);
+  I18n.onChange(paint);
   reset();
+  return {paint,get running(){return interval!==null;}};
 }
 export function mount(ui,id) {
-  ({color:contrast,percent,date:dates,timer})[id](ui);
+  ({color:contrast,percent,date:dates})[id](ui);
 }

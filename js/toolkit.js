@@ -32,7 +32,7 @@
     ["password","daily","lock","Parola oluştur","Password generator","Uzunluğu ve karakter gruplarını seç, yerel parola üret.","Choose length and character sets. Generate locally."],
     ["speak","text","volume","Sesli oku","Read aloud","Metni dinle, dil, ses, hız ve perde seç.","Listen with a choice of languages, voices, speed and pitch."],
     ["translate","text","globe","Çeviri","Translate","Desteklenen cihazlarda yerel çeviri veya isteğe bağlı dış bağlantı.","On-device translation where available or an optional external link."],
-    ["ambience","daily","volume","Ortam TV","Ambient TV","Şömine, kafe, yağmur ve sahil yolu. Tam ekran manzara ve ayarlanabilir sesler.","Fireplace, café, rain and coastal drive. Full-screen scenes with a sound mixer."],
+    ["ambience","daily","volume","Ortam TV","Ambient TV","10 hareketli manzara, hava efektleri ve 15 ortam sesiyle kendi karışımını oluştur.","Mix 15 ambient sounds with 10 animated scenes and weather effects."],
     ["sunrun","games","play","Güneş Koşusu","Sun Run","Sahilde zıpla, limonları topla ve deniz fenerine ulaş.","Jump along the coast, collect lemons and reach the lighthouse."],
     ["together","games","heart","İkimiz","Just us","İki kişi, bir ekran. Eğlenceli sorularla birbirinizi keşfedin.","Two players, one screen. Get to know each other through playful questions."],
     ["resize","image","size","Boyutlandır ve kırp","Resize & crop","Piksel ölçüsü gir, kadrajı seç veya fotoğrafı döndür.","Set dimensions in pixels, adjust the crop or rotate a photo."],

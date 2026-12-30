@@ -1,5 +1,6 @@
 (function () {
   const english = {
+    "Yararlı siteler": "Useful sites",
     "Araçlar": "Tools",
     "Araçlar · Aytaç Abay": "Tools · Aytaç Abay",
     "Araçlar yüklenemedi.": "Could not load tools.",
@@ -214,6 +215,14 @@
         document.querySelector(".lang-toggle")?.focus({ preventScroll: true });
       };
       slot.replaceChildren(toggle);
+      if (!document.getElementById("theme") && window.siteTheme) {
+        const theme = document.createElement("button");
+        theme.type = "button";
+        theme.id = "theme";
+        theme.className = "theme-switch";
+        slot.prepend(theme);
+      }
+      window.siteTheme?.render();
     });
   }
 
