@@ -5,14 +5,38 @@
     media: ["Video ve ses", "Video & audio"],
     file: ["PDF ve dosya", "PDF & files"],
     text: ["Metin", "Text"],
-    daily: ["Günlük", "Everyday"]
+    daily: ["Günlük", "Everyday"],
+    apple: ["Apple", "Apple"],
+    games: ["Oyunlar", "Games"]
   };
   const registry = [
     ["compress","image","photo","Fotoğraf sıkıştır","Compress images","Birden fazla fotoğrafı küçült, boyut farkını gör.","Shrink multiple images and compare file sizes."],
     ["video","media","film","Video dönüştür","Convert video","Çözünürlük ve kaliteyi ayarla, MP4 veya WebM olarak sıkıştır.","Change resolution and quality, compress to MP4 or WebM."],
     ["merge","file","files","PDF birleştir","Merge PDFs","Belgeleri sırala, tek PDF olarak indir.","Arrange documents and download one PDF."],
+    ["notes","text","notebook","Not defterim","My notebook","Klasörler, Markdown, yapılacaklar ve otomatik kayıt. Bu cihazda.","Folders, Markdown, checklists and autosave on this device."],
+    ["studio","apple","device","App Store Studio","App Store Studio","iPhone ve iPad için iki dilde mağaza görselleri ve uygulama ikonu hazırla.","Design iPhone and iPad screenshots in two languages and create an app icon."],
+    ["photo","image","layers","Fotoğraf stüdyosu","Photo studio","Katman, filtre, metin, çizim ve şekillerle fotoğraflarını düzenle.","Edit photos using layers, filters, type, drawing and shapes."],
+    ["erase","image","erase","Arka plan kaldır","Remove background","Konuyu cihazında ayır, şeffaf PNG indir.","Isolate the subject on your device and save a transparent PNG."],
+    ["heic","apple","swap","HEIC → JPG / PNG","HEIC to JPG / PNG","iPhone fotoğraflarını topluca JPEG, PNG veya WebP yap.","Convert iPhone photos to JPEG, PNG or WebP in batches."],
+    ["watermark","image","stamp","Filigran ekle","Watermark","Fotoğraflara yazı veya logo ekle. Konumu ve opaklığı ayarla.","Add text or a logo to photos. Adjust position and opacity."],
+    ["collage","image","layout","Kolaj oluştur","Make a collage","Fotoğrafları tek karede birleştir. Izgara ve boşlukları seç.","Combine photos in a grid and set spacing and background."],
+    ["document","file","scan","Belge tara","Scan a document","Köşeleri düzelt, okunaklı bir PDF veya JPG hazırla.","Straighten a photographed document and save a PDF or JPG."],
+    ["ocr","text","scan","Görselden metin al","Image to text","Türkçe ve İngilizce yazıları tanı, seç ve kopyala.","Recognize, select and copy Turkish or English text."],
+    ["gif","media","film","Videodan GIF","Video to GIF","Kısa bir anı seç, hızını ve boyutunu ayarla.","Pick a short clip and set its speed and size."],
+    ["record","media","mic","Ses kaydet","Voice recorder","Mikrofondan kaydet, duraklat, dinle ve indir.","Record from the microphone, pause, listen and download."],
+    ["join-audio","media","music","Ses birleştir","Join audio","Ses dosyalarını istediğin sırayla tek kayda dönüştür.","Arrange recordings and export one audio file."],
+    ["join-video","media","film","Video birleştir","Join videos","Klipleri sırala ve tek video olarak kaydet.","Arrange clips and save as a single video."],
+    ["currency","daily","cash","Döviz çevirici","Currency converter","TL, sterlin, euro ve dolar için günlük referans kurları.","Daily reference rates for TRY, GBP, EUR, USD and more."],
+    ["whatsapp","daily","bubble","WhatsApp sohbeti","WhatsApp chat","Numarayı kaydetmeden mesaj ekranını aç.","Open a chat without saving the phone number."],
+    ["uuid","daily","code","UUID oluştur","Generate UUIDs","Tek veya toplu UUID v4 üret.","Create one or many UUID v4 identifiers."],
+    ["password","daily","lock","Parola oluştur","Password generator","Uzunluğu ve karakter gruplarını seç, yerel parola üret.","Choose length and character sets. Generate locally."],
+    ["speak","text","volume","Sesli oku","Read aloud","Metni dinle, dil, ses, hız ve perde seç.","Listen with a choice of languages, voices, speed and pitch."],
+    ["translate","text","globe","Çeviri","Translate","Desteklenen cihazlarda yerel çeviri veya isteğe bağlı dış bağlantı.","On-device translation where available or an optional external link."],
+    ["ambience","daily","volume","Ortam TV","Ambient TV","Şömine, kafe, yağmur ve sahil yolu. Tam ekran manzara ve ayarlanabilir sesler.","Fireplace, café, rain and coastal drive. Full-screen scenes with a sound mixer."],
+    ["sunrun","games","play","Güneş Koşusu","Sun Run","Sahilde zıpla, limonları topla ve deniz fenerine ulaş.","Jump along the coast, collect lemons and reach the lighthouse."],
+    ["together","games","heart","İkimiz","Just us","İki kişi, bir ekran. Eğlenceli sorularla birbirinizi keşfedin.","Two players, one screen. Get to know each other through playful questions."],
     ["resize","image","size","Boyutlandır ve kırp","Resize & crop","Piksel ölçüsü gir, kadrajı seç veya fotoğrafı döndür.","Set dimensions in pixels, adjust the crop or rotate a photo."],
-    ["edit","media","cut","Video düzenle","Edit video","Klip kes, sesi kıs veya kendi müziğini ekle.","Trim a clip, mute the original or mix in your music."],
+    ["edit","media","cut","Video düzenle","Edit video","Kes, kırp, döndür, sesi düzenle ve müzik ekle.","Trim, crop, rotate, adjust audio and add music."],
     ["audio","media","music","Ses dönüştür","Convert audio","Ses kes, videodan müzik çıkar. MP3, WAV ve M4A.","Trim audio or extract it from video. MP3, WAV and M4A."],
     ["convert","image","swap","Görsel dönüştür","Convert images","Fotoğrafları topluca JPG, PNG veya WebP yap.","Convert photos to JPG, PNG or WebP in batches."],
     ["paint","image","brush","Çizim tahtası","Paint","Boş tuvale veya bir görselin üzerine çiz, PNG kaydet.","Draw on a blank canvas or a photo and save as PNG."],
@@ -27,7 +51,7 @@
     ["color","daily","palette","Renk ve kontrast","Color & contrast","HEX ve RGB değerlerini bul, iki rengin kontrastını ölç.","Get HEX and RGB values and check the contrast of two colors."],
     ["percent","daily","percent","Yüzde hesapla","Percentage calculator","İndirim, zam ve yüzde değişimi hesapla.","Calculate discounts, increases and percentage changes."],
     ["date","daily","date","Gün farkı","Days between dates","İki tarih arasındaki günleri ve haftaları say.","Count days and weeks between two dates."],
-    ["timer","daily","clock","Odak sayacı","Focus timer","Çalışma ve mola süreni belirle, geri sayımı başlat.","Set work and break lengths and start a countdown."]
+    ["timer","daily","clock","Odak sayacı","Focus timer","Manzara ve ortam sesi eşliğinde çalışma ve mola süreni ayarla.","Focus and take breaks with animated scenes and ambient sounds."]
   ].map(([id,group,icon,tr,en,infoTr,infoEn]) => ({id,group,icon,tr,en,infoTr,infoEn,visible:true,featured:false}));
   function resolve(settings) {
     const available = new Map(registry.map(item => [item.id,item]));

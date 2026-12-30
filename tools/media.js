@@ -1,4 +1,4 @@
-import {el,t,L,button,row,grid,number,label,select,hint,picker,download,showURL,checkFiles,base,size,ensure,UserError} from "./ui.js";
+import {el,t,L,button,row,grid,number,label,select,hint,picker,download,showURL,checkFiles,base,size,ensure,UserError} from "./ui.js?v=2";
 
 function range(value) {
   const slider = el("input",{type:"range",min:0,max:100,value});
@@ -18,7 +18,7 @@ const unsupported = () => new UserError(t(
   "Your browser could not process this audio or video format. Try another output format or a recent Chrome version."));
 
 // Mix a few seconds at a time instead of decoding both files into full-length PCM arrays.
-async function mix(M,source,channels,duration,signal) {
+async function mix(M,source,channels,duration,signal,close=true,fade=0,progress=()=>{}) {
   const rate = 48000;
   for (let offset=0;offset<duration;offset+=4) {
     signal.throwIfAborted();
@@ -29,6 +29,12 @@ async function mix(M,source,channels,duration,signal) {
       if (from>=end) continue;
       const gain = ctx.createGain();
       gain.gain.value = level;
+      if (fade>0) {
+        const scale=t=>level*Math.max(0,Math.min(1,t/fade,(duration-t)/fade));
+        gain.gain.setValueAtTime(scale(offset),0);
+        for (const point of [fade,duration-fade,offset+length]) if (point>offset && point<=offset+length)
+          gain.gain.linearRampToValueAtTime(scale(point),point-offset);
+      }
       gain.connect(ctx.destination);
       for await (const {buffer,timestamp} of sink.buffers(from,Math.min(end,from+length))) {
         signal.throwIfAborted();
@@ -41,8 +47,9 @@ async function mix(M,source,channels,duration,signal) {
       }
     }
     await source.add(await ctx.startRendering());
+    progress((offset+length)/duration);
   }
-  source.close();
+  if (close) source.close();
 }
 
 export function mount(ui,id) {
@@ -60,6 +67,10 @@ export function mount(ui,id) {
   const resolution = select([["480","480p"],["720","720p"],["1080","1080p"],["0","Özgün","Original"]]);
   resolution.value = edit?"0":"720";
   const original = range(100), music = range(60);
+  const rotate=select([[0,"0°"],[90,"90°"],[180,"180°"],[270,"270°"]]);
+  const framing=select([["0","Tam kare","Full frame"],["1","1∶1"],["1.7777778","16∶9"],["0.5625","9∶16"],["0.8","4∶5"]]);
+  const flip=el("input",{type:"checkbox"});
+  const fade=number(0,0,10,.1);
   const skip = number(0,0,86400);
   const songPlayer = el("audio",{controls:true,hidden:true,preload:"metadata"});
   let file, song;
@@ -98,7 +109,10 @@ export function mount(ui,id) {
     start.onchange = () => { if (player.readyState) player.currentTime=+start.value; };
   }
   if (edit) {
-    original.slider.addEventListener("input",()=>{ player.volume=+original.slider.value/100; });
+    ui.fields.append(grid(label(L("Ortadan kırp","Center crop"),framing),label(L("Döndür","Rotate"),rotate)),
+      el("label",{className:"tick"},flip,L("Yatay çevir","Mirror horizontally")),label(L("Ses giriş ve çıkış geçişi (sn)","Audio fade in and out (s)"),fade));
+    original.slider.max=180;
+    original.slider.addEventListener("input",()=>{ player.volume=Math.min(1,+original.slider.value/100); });
     music.slider.addEventListener("input",()=>{ songPlayer.volume=+music.slider.value/100; });
     const mixFields = grid(volume(L("Eklenen müzik","Added music"),music),label(L("Müziği başlat (sn)","Music source offset (s)"),skip));
     mixFields.hidden=true;
@@ -137,7 +151,7 @@ export function mount(ui,id) {
         m4a:M.Mp4OutputFormat,wav:M.WavOutputFormat,ogg:M.OggOutputFormat}[ext];
       const codec = {mp4:"aac",webm:"opus",m4a:"aac",mp3:"mp3",ogg:"opus",wav:"pcm-s16"}[ext];
       const volume = +original.slider.value/100;
-      const manual = Boolean(song || (a && volume>0 && volume<1));
+      const manual = Boolean(song || (a && volume>0 && (volume!==1 || +fade.value>0)));
       const sound = Boolean(a && volume>0);
       if (!isAudio) ensure(await M.canEncodeVideo(mp4?"avc":"vp8"),
         "Bu cihaz seçili video biçimini yazamıyor. Diğer biçimi dene.",
@@ -148,7 +162,17 @@ export function mount(ui,id) {
       const video={discard:isAudio};
       let estimate=0;
       if (!isAudio) {
-        const [w,h]=await Promise.all([v.getDisplayWidth(),v.getDisplayHeight()]);
+        let [w,h]=await Promise.all([v.getDisplayWidth(),v.getDisplayHeight()]);
+        video.rotate=+rotate.value;
+        video.flip=flip.checked;
+        video.allowTransformationMetadata=false;
+        if (+rotate.value%180) [w,h]=[h,w];
+        const ratio=+framing.value;
+        if(ratio) {
+          const width=Math.max(2,2*Math.floor(Math.min(w,h*ratio)/2)),height=Math.max(2,2*Math.floor(Math.min(h,w/ratio)/2));
+          video.crop={left:Math.floor((w-width)/2),top:Math.floor((h-height)/2),width,height};
+          w=width;h=height;
+        }
         const short=Math.min(w,h);
         const edge=Math.min(+resolution.value||short,short);
         const rate=Math.round(Math.max(300000,1600000*(edge/720)**1.65)*Number(quality.value));
@@ -184,7 +208,7 @@ export function mount(ui,id) {
         const source = new M.AudioBufferSource({codec,bitrate:rate});
         output.addAudioTrack(source);
         await output.start();
-        await Promise.all([conversion.execute(),mix(M,source,channels,duration,signal)]);
+        await Promise.all([conversion.execute(),mix(M,source,channels,duration,signal,true,Math.min(+fade.value,duration/2))]);
         await output.finalize();
       } else await conversion.execute();
       signal.throwIfAborted();
@@ -207,3 +231,5 @@ export function mount(ui,id) {
     }
   }
 }
+
+export {encoder, open, mix, unsupported};

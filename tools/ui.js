@@ -1,4 +1,4 @@
-import {icon} from "./icons.js";
+import {icon} from "./icons.js?v=2";
 
 export const t = (tr,en) => I18n.lang === "tr" ? tr : en;
 export function el(tag,props = {},...children) {
@@ -47,7 +47,15 @@ export function showURL(node,blob,attr="src") {
 export function download(blob,name) {
   const a = el("a",{download:name,className:"btn save"},L("İndir","Download")," ↓");
   showURL(a,blob,"href");
-  return row(a,el("span",{className:"filename"},name+" · "+size(blob.size)));
+  const line=row(a,el("span",{className:"filename"},name+" · "+size(blob.size)));
+  if (navigator.share && navigator.canShare) {
+    const data={files:[new File([blob],name,{type:blob.type})]};
+    if (navigator.canShare(data)) line.append(button(L("Paylaş","Share"),async()=>{
+      try { await navigator.share(data); }
+      catch(e) { if(e.name!=="AbortError") alert(t("Paylaşım açılamadı. İndirmeyi dene.","Unable to share. Try downloading.")); }
+    }));
+  }
+  return line;
 }
 export function copy(field) {
   const message = el("small",{role:"status"});
@@ -188,7 +196,13 @@ export async function archive(entries,compress=false) {
 export async function bitmap(file) {
   ensure(file && !/svg/i.test(file.type),"Bir fotoğraf seç.","Choose a photo.");
   try {
-    const image = await createImageBitmap(file);
+    let image;
+    try { image=await createImageBitmap(file); }
+    catch (e) {
+      if (!/hei[cf]/i.test(file.type) && !/\.hei[cf]$/i.test(file.name)) throw e;
+      const {heicTo}=await import("./vendor/heic.mjs");
+      image=await heicTo({blob:file,type:"bitmap"});
+    }
     if (image.width*image.height>50000000) { image.close(); throw Error(); }
     return image;
   } catch {

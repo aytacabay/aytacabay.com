@@ -26,6 +26,10 @@ def test_catalog(page, url, folder):
         elif (req.method == "GET" and urlparse(req.url).path == "/rest/v1/site_tools"
               and urlparse(req.url).query == "id=eq.1"):
             request.fulfill(json=[{"revision": "test", "settings": []}])
+        elif req.method == "GET" and req.url == "https://api.frankfurter.dev/v1/latest":
+            request.fulfill(json={"date": "2026-01-02", "base": "EUR",
+                                  "rates": {"USD": 1.1, "TRY": 50, "GBP": 0.9}},
+                            headers={"Access-Control-Allow-Origin": "*"})
         else:
             errors.append(f"Unexpected request {req.method} {req.url}")
             request.abort()

@@ -1,2 +1,9 @@
 # Bundled encoders contain inline WebAssembly. Preserve byte sequences on checkout.
 tools/vendor/*.mjs -text -diff linguist-vendored
+tools/vendor/vision/*.mjs -text -diff linguist-vendored
+tools/vendor/vision/*.min.js -text -diff linguist-vendored
+tools/vendor/vision/tesseract-core-lstm.js -text -diff linguist-vendored
+tools/vendor/vision/*.wasm -text -diff linguist-vendored
+tools/vendor/vision/*.onnx -text -diff linguist-vendored
+tools/vendor/vision/*.gz -text -diff linguist-vendored
+tools/ambience/*.mp3 -text -diff

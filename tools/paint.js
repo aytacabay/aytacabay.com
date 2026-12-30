@@ -1,4 +1,4 @@
-import {el,L,t,grid,row,label,picker,button,bitmap,encode,download,checkFiles} from "./ui.js";
+import {el,L,t,grid,row,label,picker,button,bitmap,encode,download,checkFiles} from "./ui.js?v=2";
 
 export function mount(ui) {
   const canvas=el("canvas",{width:1100,height:690,className:"drawing",ariaLabel:t("Çizim alanı","Drawing canvas")});

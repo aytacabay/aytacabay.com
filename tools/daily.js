@@ -1,4 +1,4 @@
-import {el,L,t,label,row,grid,number,hint,button} from "./ui.js";
+import {el,L,t,label,row,grid,number,hint,button} from "./ui.js?v=2";
 
 function contrast({fields}) {
   const bg=el("input",{type:"color",value:"#ffda54"});
@@ -62,7 +62,7 @@ function dates({fields}) {
   fields.oninput=render;
   render();
 }
-function timer({fields}) {
+export function timer({fields}) {
   const work=number(25,1,180,1),rest=number(5,1,60,1);
   const out=el("div",{className:"metric"});
   const status=el("strong",{role:"status"});

@@ -1,4 +1,4 @@
-import {el,t,L,label,copy,picker,checkFiles,ensure,bitmap,encode,download} from "./ui.js";
+import {el,t,L,label,copy,picker,checkFiles,ensure,bitmap,encode,download} from "./ui.js?v=2";
 
 export function mount(ui,id) {
   if (id==="qr") {

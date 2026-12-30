@@ -1,4 +1,4 @@
-import {el,L,t,label,grid,select,hint,picker,checkFiles,ensure,bitmap,encode,download,archive,base,UserError} from "./ui.js";
+import {el,L,t,label,grid,select,hint,picker,checkFiles,ensure,bitmap,encode,download,archive,base,UserError} from "./ui.js?v=2";
 
 function pagesFor(text,count) {
   if (!text.trim()) return Array.from({length:count},(_,i)=>i);

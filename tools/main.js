@@ -1,5 +1,5 @@
-import {el,L,t,workspace,button,hint} from "./ui.js";
-import {icon} from "./icons.js";
+import {el,L,t,workspace,button,hint} from "./ui.js?v=2";
+import {icon} from "./icons.js?v=2";
 
 const root = document.querySelector("#tools");
 const params = new URLSearchParams(location.search);
@@ -20,14 +20,19 @@ function read(key) {
 function save(key,value) {
   try { localStorage.setItem("aytacabay.tools."+key,JSON.stringify(value)); } catch {}
 }
-let favorites = read("favorites"), recent = read("recent"), filter = "all", query = "";
+let favorites = read("favorites"), recent = read("recent"), filter = Object.hasOwn(Toolbox.groups,params.get("group")) ? params.get("group") : "all", query = "";
 let tools = [], active, refresh;
 const engines = {
+  notes:"notes", studio:"studio", photo:"photo", erase:"vision", heic:"images",
+  watermark:"compose", collage:"compose", document:"document", ocr:"vision",
+  gif:"join", record:"voice", "join-audio":"join", "join-video":"join",
+  currency:"everyday", whatsapp:"everyday", uuid:"everyday", password:"everyday",
+  speak:"voice", translate:"translate", sunrun:"sunrun", together:"together",
   compress:"images", resize:"images", convert:"images", paint:"paint",
   video:"media", edit:"media", audio:"media",
   merge:"files", pages:"files", "photo-pdf":"files", zip:"files",
   note:"text", clean:"text", json:"text", qr:"codes", scan:"codes",
-  color:"daily", percent:"daily", date:"daily", timer:"daily"
+  color:"daily", percent:"daily", date:"daily", timer:"focus", ambience:"focus"
 };
 function badge(tool) {
   return el("span",{className:"badge "+tool.group},icon(tool.icon,27));
@@ -71,7 +76,7 @@ function catalog() {
   const options = {all:["Tümü","All"],...Toolbox.groups,stars:["Favoriler","Favorites"],recent:["Son kullanılanlar","Recent"]};
   for (const [key,label] of Object.entries(options)) {
     if (Toolbox.groups[key] && !tools.some(tool=>tool.group===key)) continue;
-    const b = button(t(...label),()=>{ filter = key; refresh(); });
+    const b = button(t(...label),()=>{ filter = key; const url=new URL(location.href); url.searchParams.set("group",key); history.replaceState(null,"",url); refresh(); });
     if (key==="stars" || key==="recent") b.prepend(icon(key==="stars"?"star":"clock",17));
     b.dataset.key = key;
     filters.append(b);
@@ -98,14 +103,15 @@ function catalog() {
       el("h2",{},filter==="stars" && !query ? t("Favori eklemek için yıldıza dokun.","Tap a star to add a favorite.") :
         filter==="recent" && !query ? t("Açtığın araçlar burada görünecek.","Tools you open will appear here.") :
         t("Araç bulunamadı.","No tools found.")),
-      button(L("Tüm araçlar","All tools"),()=>{ filter="all"; search.value=query=""; refresh(); search.focus(); })));
+      button(L("Tüm araçlar","All tools"),()=>{ search.value=query=""; filters.firstElementChild.click(); search.focus(); })));
   };
   search.oninput = () => { query=search.value; refresh(); };
   root.replaceChildren(hero,el("div",{className:"search"},icon("search",25),search,count),filters,cards);
   refresh();
 }
 function heading() {
-  const back = el("a",{className:"back",href:link()},t("← Tüm araçlar","← All tools"));
+  const games=active.group==="games";
+  const back = el("a",{className:"back",href:link()+(games?"&group=games":"")},games?t("← Oyunlar","← Games"):t("← Tüm araçlar","← All tools"));
   return el("div",{className:"tool-heading"},back,
     el("div",{className:"card-top"},badge(active),el("h1",{},title(active)),star(active)),
     el("p",{},summary(active)));
@@ -113,6 +119,7 @@ function heading() {
 async function openTool() {
   const host = el("div",{className:"desk"});
   root.className="work";
+  root.dataset.tool=active?.id||"";
   if (!active) {
     root.replaceChildren(el("h1",{},L("Bu araç yayında değil.","Tool unavailable.")),
       el("a",{className:"btn",href:link()},L("Tüm araçlar","All tools")));
@@ -121,9 +128,9 @@ async function openTool() {
   root.replaceChildren(heading(),host,privacy());
   host.append(hint("Yükleniyor…","Loading…"));
   try {
-    const module = await import("./"+engines[active.id]+".js");
+    const module = await import("./"+engines[active.id]+".js?v=2");
     host.replaceChildren();
-    module.mount(workspace(host),active.id);
+    await module.mount(workspace(host),active.id);
     recent = [active.id,...recent.filter(f=>f!==active.id)].slice(0,8);
     save("recent",recent);
   } catch {
@@ -134,7 +141,7 @@ async function openTool() {
 async function boot() {
   header();
   let settings = read("catalog");
-  try {
+  if (navigator.onLine !== false) try {
     settings = (await AytaStore.fetchToolSettings(3000)).settings;
     save("catalog",settings);
   } catch { /* Last known catalog, then bundled defaults when the project is unavailable. */ }

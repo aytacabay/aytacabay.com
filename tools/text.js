@@ -1,4 +1,4 @@
-import {el,L,t,label,grid,row,select,hint,check,copy,picker,checkFiles,ensure,download,base,UserError} from "./ui.js";
+import {el,L,t,label,grid,row,select,hint,check,copy,picker,checkFiles,ensure,download,base,UserError} from "./ui.js?v=2";
 
 export function mount(ui,id) {
   const json=id==="json", clean=id==="clean";

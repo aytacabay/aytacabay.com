@@ -1,4 +1,4 @@
-import {el,L,t,label,grid,row,select,hint,number,check,picker,checkFiles,ensure,bitmap,encode,download,archive,showURL,size,base} from "./ui.js";
+import {el,L,t,label,grid,row,select,hint,number,check,picker,checkFiles,ensure,bitmap,encode,download,archive,showURL,size,base} from "./ui.js?v=2";
 
 function render(image,width,height,crop,angle,white) {
   ensure(width>0 && height>0 && width*height<=16777216 && Math.max(width,height)<=8192,
@@ -19,6 +19,7 @@ export function mount(ui,id) {
   const fmt=select([["jpeg","JPG"],["webp","WebP"],["png","PNG"]]);
   const webp = el("canvas",{width:1,height:1}).toDataURL("image/webp").startsWith("data:image/webp");
   if (!webp) fmt.querySelector('[value="webp"]').remove();
+  if (id==="heic") fmt.value="jpeg";
   if (compress && webp) fmt.value="webp";
   const quality=el("input",{type:"range",min:10,max:100,value:compress?76:92});
   const percent=el("output",{textContent:quality.value+"%"});
@@ -72,7 +73,7 @@ export function mount(ui,id) {
     }
     update(event);
   };
-  const pick=picker("image/*",resize?L("Fotoğraf","Photo"):L("Fotoğraflar","Photos"),async (list,current)=>{
+  const pick=picker(id==="heic"?".heic,.heif,image/heic,image/heif":"image/*,.heic,.heif",id==="heic"?"HEIC / HEIF":resize?L("Fotoğraf","Photo"):L("Fotoğraflar","Photos"),async (list,current)=>{
     source?.close();
     files=[]; source=null;
     options.hidden=canvas.hidden=preview.hidden=true;
@@ -95,7 +96,7 @@ export function mount(ui,id) {
         dimensions.textContent=source.width+" × "+source.height+" px";
         update();
       } else {
-        preview.hidden=false;
+        preview.hidden=id==="heic" || /hei[cf]/i.test(list[0].name);
         showURL(preview,list[0]);
       }
       files=list;
