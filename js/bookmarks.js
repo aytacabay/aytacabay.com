@@ -108,7 +108,7 @@
       } catch {status.textContent=t("Geçersiz yedek dosyası.","Invalid backup file.");}
       finally {input.value="";}
     };
-    dialog.append(row(el("h2",{id:"sites-title"},t("Yararlı siteler","Useful sites")),btn(t("Kapat ×","Close ×"),()=>dialog.close())),
+    dialog.append(row(el("h2",{id:"sites-title"},t("Özel site notlarım","Private bookmarks")),btn(t("Kapat ×","Close ×"),()=>dialog.close())),
       el("small",{},t("Yalnız bu tarayıcıda saklanır. Cihaz değiştirmeden önce dışa aktar.","Saved in this browser only. Export before switching devices.")),
       form,status,el("label",{},t("Ad, adres veya not ara","Search names, URLs or notes"),search),list,
       row(backup,btn(t("İçe aktar","Import"),()=>input.click()),input));

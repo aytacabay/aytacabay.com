@@ -1,10 +1,10 @@
-const version="aytac-tools-3";
+const version="aytac-tools-4";
 const base=new URL("./",self.location);
 const url=path=>new URL(path,base).href;
 const shell=["./","box.svg","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png","theme.js","install.js","tools.css","icons.js","ui.js","main.js","../css/styles.css","../js/i18n.js","../js/config.js","../js/store.js","../js/toolkit.js","../favicon.svg","../fonts/PlaypenSans.woff2","../fonts/Manrope.woff2","credits.html"];
 const optional=[
   ..."birds rain thunder cafe fire".split(" ").map(x=>"ambience/"+x+".mp3"),
-  ..."images paint files media text daily codes photo studio compose vision document sunrun together voice join focus soundscape scenes notes everyday translate".split(" ").map(x=>x+".js"),
+  ..."images paint files media text daily codes photo studio compose vision document sunrun together voice join focus duo party karaoke stage links ../js/directory soundscape scenes notes everyday translate".split(" ").map(x=>x+".js"),
   ..."heic canvas clean gif marked qr reader zip pdf mediabunny.min aac mp3".split(" ").map(x=>"vendor/"+x+".mjs"),
   ..."ocr.mjs ort.wasm.min.js ort-wasm.wasm tesseract-core-lstm.wasm tesseract-core-lstm.js tur.traineddata.gz eng.traineddata.gz u2netp.onnx worker.min.js bg.js".split(" ").map(x=>"vendor/vision/"+x)
 ];

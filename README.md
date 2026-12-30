@@ -18,7 +18,7 @@ Yönetim panelinde ad, kısa açıklama, hakkında metni, ikon, mağaza/indirme 
 
 Sayfa başlığındaki düğme açık ve koyu görünüm arasında geçiş yapar. İlk açılışta sistem tercihi kullanılır. Önceden Araçlar sayfasında seçilen tema da dahil olmak üzere seçim tarayıcıdaki tüm sayfalarda ve sekmelerde geçerlidir.
 
-Yönetim panelindeki **Yararlı siteler** bölümünde başlık, bağlantı ve not saklayabilir, arama yapabilir ve kayıtları düzenleyebilirsiniz. Yalnızca HTTP ve HTTPS bağlantıları kabul edilir. Kayıtlar yönetici adına göre bu tarayıcının yerel depolamasında tutulur. Site verileri temizlenirse silinir. Başka cihaza taşımak için JSON olarak dışa ve içe aktarın. Aynı adres ikinci kez eklenmez. Kayıtlar ve yedekler şifrelenmez. Parola veya erişim anahtarı kaydetmeyin.
+Yönetim panelindeki **Özel site notlarım** bölümünde başlık, bağlantı ve not saklayabilir, arama yapabilir ve kayıtları düzenleyebilirsiniz. Yalnızca HTTP ve HTTPS bağlantıları kabul edilir. Kayıtlar yönetici adına göre bu tarayıcının yerel depolamasında tutulur. Site verileri temizlenirse silinir. Başka cihaza taşımak için JSON olarak dışa ve içe aktarın. Aynı adres ikinci kez eklenmez. Kayıtlar ve yedekler şifrelenmez. Parola veya erişim anahtarı kaydetmeyin.
 
 ## Hakkımda
 
@@ -32,7 +32,7 @@ Yeni kurulumda `supabase/schema.sql` sonrasında `supabase/profile.sql` dosyası
 
 [TR](https://aytacabay.com/tools/?lang=tr) · [EN](https://aytacabay.com/tools/?lang=en) · [Kaynak ve lisanslar](https://aytacabay.com/tools/credits.html)
 
-Yedi kategoride 42 araç bulunur. Üyelik gerekmez. Dosya işlemleri cihazda yapılır. Favoriler, son kullanılan araçlar, dil, tema ve son genel liste bu tarayıcıda saklanır. Supabase üzerinden yalnızca genel liste okunur. Supabase geçici olarak yanıt vermezse son yerel liste, o da yoksa paketlenmiş varsayılanlar kullanılır. Bu nedenle görünürlük ayarı bir erişim denetimi sağlamaz. Kod herkese açıktır.
+Yedi kategoride 48 araç bulunur. Üyelik gerekmez. Dosya işlemleri cihazda yapılır. Favoriler, son kullanılan araçlar, dil, tema ve son genel liste bu tarayıcıda saklanır. Supabase üzerinden yalnızca genel liste okunur. Supabase geçici olarak yanıt vermezse son yerel liste, o da yoksa paketlenmiş varsayılanlar kullanılır. Bu nedenle görünürlük ayarı bir erişim denetimi sağlamaz. Kod herkese açıktır.
 
 **Not defteri** klasörleri ve Markdown notlarını bu tarayıcının yerel depolama alanına kaydeder. Notlar şifrelenmez ve cihazlar arasında eşitlenmez. Site verilerini temizlemeden önce JSON yedeği alın. Çöp kutusu da aynı depodadır.
 
@@ -45,7 +45,10 @@ Yedi kategoride 42 araç bulunur. Üyelik gerekmez. Dosya işlemleri cihazda yap
 
 - Katmanlı fotoğraf düzenleme, HEIC dönüştürme, arka plan kaldırma, filigran, kolaj, perspektif düzeltmeli belge tarama ve Türkçe/İngilizce OCR.
 - Ses kaydı, ses ve video birleştirme, videodan GIF, sesli okuma, parola ve UUID üretimi.
-- Apple bölümünde iPhone ve iPad için iki dilde ayrı mağaza görselleri, uygulama ikonu ve ZIP çıktısı. Oyunlar bölümünde Güneş Koşusu ve İkimiz.
+- Apple bölümünde iPhone ve iPad için iki dilde ayrı mağaza görselleri, uygulama ikonu ve ZIP çıktısı. Oyunlar bölümünde Güneş Koşusu ve İkimiz de bulunur.
+- **Yararlı Links** sayfasında başlık, adres ve açıklama aranabilir. Kategori, favori ve eklenme tarihi filtreleri birlikte çalışır. Favoriler tarayıcıda tutulur. Yönetici panelindeki Yararlı Links, herkese açık listeyi site_tools üzerinden yayımlar. Özel site notlarım ayrı kalır.
+- **Bulut İkilisi** ve **Neon Raket** aynı cihazda klavye veya dokunmatik tuşlarla oynanır. **Hafıza Düellosu** ve **Aynı Frekansta** için sırayla oynayın.
+- **Karaoke** kendi ses dosyanızla ve TXT veya LRC sözlerle çalışır. Stereo vokal azaltma ortadaki diğer sesleri de etkileyebilir. Kayıt için mikrofon izni gerekir. Duraklatma veya 10 dakika sonunda kayıt biter. Sayfadan çıkmadan önce kaydı indirin.
 - Odak sayacı ile Ortam TV arasında sayfayı yenilemeden geçiş yapılır. Sesler sayaca bağlanabilir veya bağımsız çalabilir. Çalışma ve mola süreleri, genel ses düzeyi, 10 sahnenin ayrı ses karışımları ve hava efektleri tarayıcıda saklanır. Aktif sayaç tam ekranda ve Ortam TV'de de görünür. Süre dolunca sonraki aşamayı kullanıcı başlatır. Sayaç için sekmeyi açık tutun.
 - 15 sesin beşi yerel ses dosyasıdır. Diğer on ses cihazda üretilir. Yalnızca dinlemeye başladığınız sesler yüklenir. Yağmur, fırtına, kar, sis ve sonbahar yaprakları sahneden bağımsız görsel efektlerdir. Konum veya hava servisi kullanılmaz.
 
@@ -117,5 +120,7 @@ GitHub Pages ayarlarında özel alan adının DNS ve sertifika durumunu kontrol 
 ## Araçlar için regresyon testi
 
 `python3 tests/focus_smoke.py` ile sayaç, ses, sahne, tam ekran, sayfalar arası tema ve yerel bağlantı kayıtlarını kontrol edebilirsiniz. Test kendi yerel sunucusunu çalıştırır ve oturumu taklit eder. İsteğe bağlı `CHROMIUM_PATH` değişkeniyle tarayıcı yolu verilebilir.
+
+`python3 tests/leisure_smoke.py` ile bağlantı araması, yönetim panelinden yayımlama, ses yüzdeleri, iki kişilik oyunlar ve karaoke kaydı denetlenir. Bu test, yönetim API’sini ve mikrofonu taklit eder.
 
 Python Playwright ve Chromium kurulu bir ortamda proje kökünden `python3 tests/tools_smoke.py` çalıştırın. Test yerel HTTP sunucusu kullanır, Supabase ve kur yanıtlarını taklit eder ve beklenmeyen ağ isteklerini engeller. İki dilde dar ekran, favoriler, QR üretme ve okuma, görselden PDF ve hatalı JSON akışlarını kontrol eder.

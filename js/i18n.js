@@ -1,5 +1,7 @@
 (function () {
   const english = {
+    "Özel site notlarım": "Private bookmarks",
+    "Yararlı Links": "Useful links",
     "Yararlı siteler": "Useful sites",
     "Araçlar": "Tools",
     "Araçlar · Aytaç Abay": "Tools · Aytaç Abay",

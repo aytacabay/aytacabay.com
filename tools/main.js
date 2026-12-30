@@ -23,6 +23,7 @@ function save(key,value) {
 let favorites = read("favorites"), recent = read("recent"), filter = Object.hasOwn(Toolbox.groups,params.get("group")) ? params.get("group") : "all", query = "";
 let tools = [], active, refresh;
 const engines = {
+  links:"links", clouds:"duo", rally:"duo", pairs:"party", match:"party", karaoke:"karaoke",
   notes:"notes", studio:"studio", photo:"photo", erase:"vision", heic:"images",
   watermark:"compose", collage:"compose", document:"document", ocr:"vision",
   gif:"join", record:"voice", "join-audio":"join", "join-video":"join",
@@ -66,7 +67,8 @@ function fold(s) {
 }
 function catalog() {
   const hero = el("section",{className:"hero"},
-    el("div",{},el("h1",{},L("Araçlar","Tools")),privacy()),
+    el("div",{},el("h1",{},L("Araçlar","Tools")),privacy(),
+      tools.some(item=>item.id==="links")?el("a",{href:link("links"),className:"link-shortcut"},icon("globe",19),title(tools.find(item=>item.id==="links"))," ↗"):null),
     el("img",{src:"box.svg",alt:"",width:280}));
   const search = el("input",{type:"search",value:query,autocomplete:"off",maxLength:100,
     ariaLabel:t("Araç ara","Search tools"),placeholder:t("Araç ara…  Fotoğraf, PDF","Search tools…  Photo, PDF")});
@@ -129,9 +131,10 @@ async function openTool() {
   host.append(hint("Yükleniyor…","Loading…"));
   try {
     const engine=engines[active.id];
-    const module = await import("./"+engine+".js?v="+(engine==="focus"||engine==="daily"?"3":"2"));
+    const module = await import("./"+engine+".js?v="+(engine==="focus"?"4":engine==="daily"?"3":"2"));
     host.replaceChildren();
     const ui=workspace(host);
+    if(engine==="links") ui.directory=active.directory;
     if(engine==="focus"){
       const other=tools.find(tool=>tool.id===(active.id==="timer"?"ambience":"timer"));
       if(other)ui.switchMode=next=>{

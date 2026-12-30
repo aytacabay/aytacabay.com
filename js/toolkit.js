@@ -10,6 +10,12 @@
     games: ["Oyunlar", "Games"]
   };
   const registry = [
+    ["links","daily","globe","Yararlı Links","Useful links","Başka ekiplerin araçlarını keşfet. Konuya veya eklenme tarihine göre filtrele.","Discover projects by other creators. Filter by topic or date added."],
+    ["clouds","games","play","Bulut İkilisi","Cloud Duo","İki kişilik platform macerası. Kendi yıldızlarını topla ve arkadaşınla kapıya ulaş.","A two-player platformer. Grab your stars and reach the gate together."],
+    ["karaoke","games","mic","Karaoke","Karaoke","Altyapını ve sözlerini aç, solo veya düet söyle, performansını kaydet.","Load your backing track and lyrics, sing solo or a duet and record your take."],
+    ["match","games","heart","Aynı Frekansta","In Sync","Çiftler için sekiz tur. Birbirinizin seçimlerini tahmin edin.","Eight rounds for couples. See how well you can predict each other’s choices."],
+    ["rally","games","play","Neon Raket","Neon Rally","İki kişilik raket maçı. Aynı ekranda ilk beş puanı sen al.","A two-player paddle duel on one screen. First to five wins."],
+    ["pairs","games","layout","Hafıza Düellosu","Memory Duel","Sırayla iki kart açın. En çok çifti bulan kazanır.","Take turns flipping cards. Find the most pairs to win."],
     ["compress","image","photo","Fotoğraf sıkıştır","Compress images","Birden fazla fotoğrafı küçült, boyut farkını gör.","Shrink multiple images and compare file sizes."],
     ["video","media","film","Video dönüştür","Convert video","Çözünürlük ve kaliteyi ayarla, MP4 veya WebM olarak sıkıştır.","Change resolution and quality, compress to MP4 or WebM."],
     ["merge","file","files","PDF birleştir","Merge PDFs","Belgeleri sırala, tek PDF olarak indir.","Arrange documents and download one PDF."],
@@ -65,6 +71,7 @@
         const value = typeof pref[key] === "string" && pref[key].trim();
         if (value) item[key] = value.slice(0,key.startsWith("info") ? 140 : 48);
       }
+      if(item.id==="links" && Array.isArray(pref.directory)) item.directory=pref.directory;
       items.push(item);
       available.delete(item.id);
     }

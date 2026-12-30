@@ -156,7 +156,7 @@ export function mount(ui,id) {
   document.addEventListener("visibilitychange",()=>{if(endTime && Date.now()>=endTime)play(false);});
   addEventListener("pagehide",()=>{exitScreen();play(false);});
   apply();motionLabel();modeLabel();describe();
-  const mix=el("div",{className:"sound-mix"},...sliders.map((s,i)=>label(el("span",{},L(...sounds[i].slice(1))," · ",levels[i]),s)));
+  const mix=el("div",{className:"sound-mix"},...sliders.map((s,i)=>label(el("span",{className:"mix-level"},L(...sounds[i].slice(1)),levels[i]),s)));
   const restore=button(L("Sahneyi sıfırla","Reset scene"),()=>{delete mixes[view.value];apply();});
   const controls=row(listen,full,motion,mode);
   controls.classList.add("scene-controls");
@@ -164,7 +164,7 @@ export function mount(ui,id) {
   options.classList.add("scene-options");
   ui.fields.append(counter,screen,controls,info,options,
     row(el("h2",{},L("Ortam sesleri","Ambient sounds")),restore),
-    label(el("span",{},L("Genel ses","Master volume")," · ",volume),master),mix,
+    label(el("span",{className:"mix-level"},L("Genel ses","Master volume"),volume),master),mix,
     hint("Her manzaranın ses ve hava ayarları bu tarayıcıda saklanır. Sayaç için sekmeyi açık tut.",
       "Each scene’s mix and weather are saved in this browser. Keep the tab open for the timer."));
 }

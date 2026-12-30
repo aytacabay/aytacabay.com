@@ -534,3 +534,14 @@ dialog { color: var(--ink); }
 #sites-dialog li a { font-weight: 800; text-decoration: underline; }
 #sites-dialog li p { white-space: pre-wrap; margin-bottom: 10px; }
 #sites-dialog ul + .row { margin-top: 18px; }
+#directory-dialog {width:min(94vw,740px);padding:clamp(12px,3vw,28px);overflow-wrap:anywhere;}
+#directory-dialog > .row {justify-content:space-between;}
+#directory-dialog > a {display:inline-block;text-decoration:underline;margin:10px 0;}
+#directory-dialog fieldset {border:0;min-width:0;padding:0;margin:0;}
+#directory-dialog form {position:static;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0;}
+#directory-dialog select {width:100%;}
+#directory-dialog [role=status] {margin:12px 0;font-weight:800;}
+#directory-dialog ul {list-style:none;padding:0;}
+#directory-dialog li {border-top:1px solid var(--line);padding:14px 0;}
+#directory-dialog li strong {margin-right:auto;}
+#directory-dialog li button {padding:5px 12px;font-size:.87rem;}
