@@ -249,9 +249,12 @@ input:focus,textarea:focus,select:focus { outline: 3px solid #ffda5480; border-c
 #editor-placeholder { min-height: 400px; }
 .admin-list-panel,.preview-pane { padding: 20px; }
 .admin-list-panel h2,.preview-pane h2 { margin-bottom: 16px; }
-.admin-list-panel > button { width: 100%; }
+.admin-list-panel > .btn { display: flex; width: 100%; min-height: 46px; line-height: 1.35; text-align: center; }
+.admin-list-panel > .btn + .btn { margin-top: 10px; }
+.admin-list-panel > .btn svg { flex: none; }
 .admin-list { list-style: none; padding: 0; margin: 20px 0; }
-.admin-list-item { display: flex; gap: 4px; align-items: center; border-radius: 14px; padding: 8px; }
+.admin-list-item { display: flex; gap: 9px; align-items: center; border-radius: 14px; padding: 8px; }
+.admin-list-item .btn-small { flex: none; width: 36px; height: 36px; }
 .admin-list-item:has([aria-current]) { background: #fff2ba; }
 .app-select { flex: 1; min-width: 0; display: grid; justify-items: start; text-align: left; overflow-wrap: anywhere; }
 .status-pill { color: #16674c; font-size: .75rem; }
@@ -472,7 +475,6 @@ input:focus,textarea:focus,select:focus { outline: 3px solid #ffda5480; border-c
   .showcase-nav { width: 94%; gap: 4px; }
   .profile-page .page-bar .brand { font-size: 0; gap: 0; }
 }
-#tools-btn { margin-top: 10px; }
 #tools-dialog { width: min(94vw,740px); height: auto; max-height: 92dvh; color: var(--ink); }
 #tools-dialog form { position: static; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; padding: clamp(14px,4vw,25px); }
 #tools-dialog fieldset { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; min-width: 0; border: 0; margin: 0; padding: 0; }

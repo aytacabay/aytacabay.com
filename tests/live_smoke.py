@@ -1,4 +1,4 @@
-"""Two local Chromium contexts with fake media, backed by live_fixture.mjs."""
+"""Local fake media and live_fixture.mjs. Set WEBKIT_HOST=1 for a WebKit to Chromium call."""
 import os
 from functools import partial
 from threading import Thread
@@ -10,10 +10,12 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
     Thread(target=server.serve_forever,daemon=True).start()
     base=f"http://127.0.0.1:{server.server_port}/"
     b=w.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--allow-loopback-in-peer-connection","--disable-features=WebRtcHideLocalIpsWithMdns","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--autoplay-policy=no-user-gesture-required"])
+    wk=w.webkit.launch(executable_path=w.webkit.executable_path) if os.getenv('WEBKIT_HOST')=='1' else None
     errors=[]
     def route(r):
         req=r.request
-        if req.url.startswith(base):return r.continue_()
+        if req.url.startswith((base,"blob:"+base)):return r.continue_()
+        if 'site_editor' in req.url: return r.fulfill(json=[{"apps":[{"id":"example","name":"Demo app"}],"updated_at":"now"}],headers={"Access-Control-Allow-Origin":"*"})
         if 'site_tools' in req.url: return r.fulfill(json=[])
         assert 'supabase.co/' in req.url
         if req.method=='OPTIONS': return r.fulfill(status=200,headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"*"})
@@ -21,7 +23,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         with urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:38644/'+req.url.split('supabase.co/')[1],data=req.post_data_buffer,headers=headers)) as resp:
             r.fulfill(body=resp.read(),content_type='application/json',headers={"Access-Control-Allow-Origin":"*"})
     def page(auth=False):
-        ctx=b.new_context(viewport={"width":390,"height":835},service_workers="block",permissions=["microphone","camera"])
+        ctx=(wk if wk and auth else b).new_context(viewport={"width":390,"height":835},service_workers="block",permissions=["microphone","camera"])
         p=ctx.new_page()
         if auth:p.add_init_script("""sessionStorage.setItem("aytacabay.admin.session",JSON.stringify({access_token:"DEMO"}))""")
         p.add_init_script("""window.pcs=[];const Orig=RTCPeerConnection;window.RTCPeerConnection=class extends Orig{constructor(options){super({...options,iceServers:[]});pcs.push(this)}}""")
@@ -31,10 +33,22 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         return p
     def click(p,t):p.bring_to_front();p.get_by_text(t,exact=True).first.click()
     a=page(True);g=page();c=page()
+    def until(p, expression):
+        for _ in range(80):
+            if p.evaluate(expression): return
+            p.wait_for_timeout(100)
+        raise AssertionError(expression)
     def fits(p):
-
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
     try:
+        a.goto(base+"admin.html?lang=tr")
+        a.wait_for_selector('#live-link')
+        for width in (1440,390):
+            a.set_viewport_size({"width":width,"height":880})
+            fits(a)
+            rects=a.locator(".admin-list-panel > .btn:not(.btn-primary)").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().toJSON())")
+            assert len(rects)==5 and len({(r["x"],r["width"]) for r in rects})==1
+            assert all(r["top"]-prev["bottom"]>=8 for prev,r in zip(rects,rects[1:]))
         for p in [g,a]:
             p.goto(base+"tools/games.html?lang=tr")
             p.wait_for_selector('.card')
@@ -42,18 +56,52 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         a.locator('#live-link').click()
         a.get_by_text("Görüntülü",exact=True).wait_for()
         fits(a)
-        click(a,'Görüntülü');click(a,'Davet oluştur')
+        click(a,'Görüntülü')
+        a.wait_for_selector('.view .mirror')
+        until(a,"document.querySelector('.view .mirror')?.videoWidth>0")
+        a.evaluate("window.firstTrack=document.querySelector('.view video').srcObject.getVideoTracks()[0]")
+        click(a,'Davet oluştur')
         a.wait_for_selector('.qr')
         link=a.locator('input[readonly]').input_value()
+        decoded=a.locator(".qr").evaluate("""async canvas=>{
+            const {default:read}=await import('../tools/vendor/reader.mjs');
+            const {width,height}=canvas;
+            return read(canvas.getContext('2d').getImageData(0,0,width,height).data,width,height).data;
+        }""")
+        assert decoded==link
+        room=a.locator('.steps .seal').first.inner_text()
+        assert room.split()[-1]==link.split("#")[1][:8].upper()
         fits(a)
-        g.goto(link)
+        click(a,'Kameraya dön')
+        assert not a.locator('.qr').is_visible()
+        assert a.evaluate("document.querySelector('.mirror').srcObject.getVideoTracks()[0]===firstTrack && firstTrack.readyState==='live'")
+        click(a,'Daveti göster')
+        assert link==a.locator('input[readonly]').input_value()
+        click(a,'Kamerayı kapat')
+        assert a.evaluate("firstTrack.readyState==='ended'")
+        click(a,'Kamerayı aç')
+        a.wait_for_selector('.mirror')
+        until(a,"document.querySelector('.mirror')?.videoWidth>0")
+        click(a,'Kameraya dön')
+        c.goto(link.split("#")[0])
+        c.locator('input[type=url]').fill(link)
+        click(c,'Daveti aç')
+        c.get_by_text(room,exact=True).wait_for()
+        g.goto(decoded)
+        g.get_by_text(room,exact=True).wait_for()
+        g.reload()
+        g.get_by_text(room,exact=True).wait_for()
+        print("buttons, mirror, camera return, QR, link recovery and reload ok")
         g.locator('input[dir=auto]').fill('Ada')
         click(g,'Yalnızca ses');click(g,'Katılma isteği gönder')
         code=g.locator('.code').inner_text()
-        c.goto(link)
-        c.get_by_text("Oda kapalı veya davet geçersiz.").wait_for()
+        c.reload()
+        c.get_by_text("Davet artık geçerli değil").wait_for()
         assert not g.evaluate("location.hash")
         pin=a.locator('input[placeholder="000000"]')
+        pin.wait_for()
+        assert a.locator('.steps .seal').first.inner_text()==g.locator('.steps .seal').first.inner_text()==room
+        assert a.locator('.view video.mirror').is_visible()
         pin.fill('123456' if code!='123456' else '111111')
         click(a,"Onayla ve bağlan")
         assert 'eşleşmedi' in a.locator('#warning').inner_text()
@@ -65,17 +113,20 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
             assert p.evaluate('pcs[0].connectionState')=='connected'
         print('owner, single claim, approval, RTC connected')
         for p in (a,g):
-            p.wait_for_function("pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='audio'&&x.bytesReceived>0))")
-        g.wait_for_function("pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='video'&&x.framesDecoded>0))")
+            until(p,"pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='audio'&&x.bytesReceived>0))")
+        until(g,"pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='video'&&x.framesDecoded>0))")
         click(g,'Kamerayı aç')
-        a.wait_for_function("pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='video'&&x.framesDecoded>0))")
+        until(a,"pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='video'&&x.framesDecoded>0))")
+        for p in (a,g):
+            assert p.locator('.view video.self.mirror').is_visible()
+            assert p.locator('.view video:not(.self)').evaluate("el=>getComputedStyle(el).transform")=="none"
         print('audio and two-way video ok')
         a.locator('form input').fill('Hello <img>');click(a,'Gönder')
         assert g.locator('.chat div').inner_text()=='Hello <img>'
         for p in [g,a]:
             p.bring_to_front()
             p.wait_for_timeout(1000)
-            p.wait_for_function("Array.from(document.querySelectorAll('.view video')).every(v=>!v.paused&&v.videoWidth>0)")
+            until(p,"document.querySelectorAll('.view video').length===2 && Array.from(document.querySelectorAll('.view video')).every(v=>!v.paused&&v.videoWidth>0)")
         fits(g)
         for p in (a,g):click(p,'Oyun')
         click(a,'Kim Daha Çok?')
@@ -84,7 +135,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         for p in (a,g):click(p,'Çizim')
         r=a.locator('canvas').bounding_box()
         a.mouse.move(r["x"]+7,r["y"]+8);a.mouse.down();a.mouse.move(r["x"]+90,r["y"]+51,steps=5);a.mouse.up()
-        g.wait_for_function("document.querySelector('canvas').getContext('2d').getImageData(0,0,900,500).data.some(Boolean)")
+        until(g,"document.querySelector('canvas').getContext('2d').getImageData(0,0,900,500).data.some(Boolean)")
         for p in (a,g):click(p,'Ortam')
         click(a,'Yağmur')
         g.wait_for_selector('.row button[aria-pressed=true]:has-text("Yağmur")')
@@ -99,11 +150,13 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         for p in (a,g):p.evaluate("window.tracks=pcs[0].getSenders().flatMap(x=>x.track?[x.track]:[])")
         click(a,'Görüşmeyi bitir')
         for p in (a,g):
-            p.wait_for_function('tracks.every(t=>t.readyState==="ended")')
+            until(p,'tracks.every(t=>t.readyState==="ended")')
         assert not errors,errors
         print('cleanup OK')
     except:
         print('errors',errors)
         for p in (a,g): print(p.locator("body").inner_text()[:240])
         raise
-    finally:b.close();server.shutdown()
+    finally:
+        if wk:wk.close()
+        b.close();server.shutdown()
