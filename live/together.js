@@ -7,10 +7,13 @@ const input=(type,props)=>el("input",{type,...props});
 const pick=(list,i)=>Number.isInteger(i)&&i>=0&&i<list.length;
 const MB=1024*1024;
 
-export function startExtras(dc,root,host,warn){
+export function startExtras(dc,root,host,warn,onVideoSource){
   const tabs=row(),pages={},buttons={};
   let chosen="chat",alive=true;
   const next=Object.create(null);
+  next.videoSource=source=>{
+    if(["front","rear","screen","off"].includes(source))onVideoSource(source);
+  };
   function send(type,data){
     if(!alive||dc.readyState!=="open"||dc.bufferedAmount>MB)return false;
     dc.send(JSON.stringify({type,data}));return true;

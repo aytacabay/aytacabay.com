@@ -33,6 +33,19 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         return p
     def click(p,t):p.bring_to_front();p.get_by_text(t,exact=True).first.click()
     a=page(True);g=page();c=page()
+    # Simulate the rear camera and a display on a single-device test browser.
+    g.add_init_script("""{
+        const devices=navigator.mediaDevices, capture=devices.getUserMedia.bind(devices);
+        devices.getDisplayMedia=()=>capture({video:true});
+        devices.getUserMedia=async options=>{
+            const facing=options.video?.facingMode?.exact;
+            if(!facing)return capture(options);
+            const stream=await capture({video:true}), track=stream.getVideoTracks()[0];
+            const settings=track.getSettings.bind(track);
+            track.getSettings=()=>({...settings(),facingMode:facing});
+            return stream;
+        };
+    }""")
     def until(p, expression):
         for _ in range(80):
             if p.evaluate(expression): return
@@ -93,21 +106,27 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         g.get_by_text(room,exact=True).wait_for()
         print("buttons, mirror, camera return, QR, link recovery and reload ok")
         g.locator('input[dir=auto]').fill('Ada')
-        click(g,'Yalnızca ses');click(g,'Katılma isteği gönder')
-        code=g.locator('.code').inner_text()
+        click(g,'Yalnızca ses')
+        g.locator('.steps input').fill("Selam <img>")
+        click(g,'Katılma isteği gönder')
+        g.get_by_text("Aytaç’ın onayı bekleniyor",exact=True).wait_for()
         c.reload()
         c.get_by_text("Davet artık geçerli değil").wait_for()
         assert not g.evaluate("location.hash")
-        pin=a.locator('input[placeholder="000000"]')
-        pin.wait_for()
+        a.get_by_text('Kabul et ve bağlan',exact=True).wait_for()
+        assert a.locator('.request h2').inner_text()=='Ada'
+        assert a.locator('.request p').inner_text()=='Selam <img>' and not a.locator('.request img').count()
+        assert not a.locator('.steps input').count()
+        assert not a.locator('.code').is_visible() and not g.locator('.code').is_visible()
+        for p in (a,g):
+            click(p,'Güvenlik kodu (isteğe bağlı)')
+            fits(p)
+        code=g.locator('.code').inner_text()
+        assert code.isdigit() and len(code)==6 and a.locator('.code').inner_text()==code
         assert a.locator('.steps .seal').first.inner_text()==g.locator('.steps .seal').first.inner_text()==room
         assert a.locator('.view video.mirror').is_visible()
-        pin.fill('123456' if code!='123456' else '111111')
-        click(a,"Onayla ve bağlan")
-        assert 'eşleşmedi' in a.locator('#warning').inner_text()
         assert a.evaluate("pcs.length")==g.evaluate("pcs.length")==0
-        pin.fill(code)
-        click(a,"Onayla ve bağlan")
+        click(a,"Kabul et ve bağlan")
         for p in (a,g):
             p.wait_for_selector('#panels',timeout=31000)
             assert p.evaluate('pcs[0].connectionState')=='connected'
@@ -115,12 +134,29 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         for p in (a,g):
             until(p,"pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='audio'&&x.bytesReceived>0))")
         until(g,"pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='video'&&x.framesDecoded>0))")
+        mirrored="getComputedStyle(document.querySelector('.view video:not(.self)')).transform.startsWith('matrix(-1,')"
+        until(g,mirrored)
+        assert not a.evaluate(mirrored)
         click(g,'Kamerayı aç')
         until(a,"pcs[0].getStats().then(s=>[...s.values()].some(x=>x.type==='inbound-rtp'&& x.kind==='video'&&x.framesDecoded>0))")
         for p in (a,g):
             assert p.locator('.view video.self.mirror').is_visible()
-            assert p.locator('.view video:not(.self)').evaluate("el=>getComputedStyle(el).transform")=="none"
-        print('audio and two-way video ok')
+            until(p,mirrored)
+        click(g,'Kamerayı çevir')
+        until(a,"!"+mirrored)
+        assert not g.locator('.view video.self.mirror').count()
+        click(g,'Kamerayı çevir')
+        until(a,mirrored)
+        click(g,'Ekranı paylaş')
+        until(a,"!"+mirrored)
+        assert g.locator('.view video.self.mirror').is_visible()
+        click(g,'Paylaşımı durdur')
+        until(a,mirrored)
+        click(g,'Kamerayı kapat')
+        until(a,"!"+mirrored)
+        click(g,'Kamerayı aç')
+        until(a,mirrored)
+        print('audio, front mirror, rear camera, display sharing and video restart ok')
         a.locator('form input').fill('Hello <img>');click(a,'Gönder')
         assert g.locator('.chat div').inner_text()=='Hello <img>'
         for p in [g,a]:
@@ -151,8 +187,24 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         click(a,'Görüşmeyi bitir')
         for p in (a,g):
             until(p,'tracks.every(t=>t.readyState==="ended")')
+        # A guest can omit the message. Neither device connects when declined.
+        a.goto(base+"live/?lang=en")
+        click(a,'Video')
+        click(a,'Create invitation')
+        g.goto(a.locator('input[readonly]').input_value())
+        g.locator('input[dir=auto]').fill('Alex')
+        click(g,'Video')
+        click(g,'Request to join')
+        a.locator('.request h2').wait_for()
+        assert not a.locator('.request p').count()
+        for p in (a,g):
+            p.evaluate("window.tracks=document.querySelector('.view video').srcObject.getTracks()")
+        click(a,'Decline and close')
+        g.get_by_text('The room closed before the call started.',exact=True).wait_for()
+        for p in (a,g):
+            assert p.evaluate('!pcs.length && tracks.every(t=>t.readyState==="ended")')
         assert not errors,errors
-        print('cleanup OK')
+        print('decline and cleanup OK')
     except:
         print('errors',errors)
         for p in (a,g): print(p.locator("body").inner_text()[:240])

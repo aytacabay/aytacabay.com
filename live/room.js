@@ -1,6 +1,6 @@
 import {el,L,t,button,row,label} from "../tools/ui.js?v=2";
 import {owner,rpc} from "./access.js";
-import {startExtras} from "./together.js";
+import {startExtras} from "./together.js?v=3";
 
 const root=document.getElementById("screen"),warning=document.getElementById("warning");
 const back=document.getElementById("back");
@@ -123,6 +123,10 @@ function fail(e){
       "The invitation may be used, expired or closed. If you already requested entry, return to that tab. Otherwise ask for a new invitation."));
     return;
   }
+  if(e?.message==="denied"&&started&&!pc){
+    return host?finish("Davet sona erdi.","Invitation ended."):
+      finish("Görüşme başlamadan oda kapandı.","The room closed before the call started.");
+  }
   if(e?.message==="denied")return finish("Oda kapalı veya davet geçersiz.","Room closed or invalid invitation.");
   finish("Bağlantı kurulamadı. Yeni bir davetle tekrar dene.","Could not connect. Try a new invitation.");
 }
@@ -140,11 +144,12 @@ async function capture(video){
   stream=media;
   local.muted=true;local.srcObject=stream;
 }
+const isFront=track=>track?.readyState==="live"&&(track.getSettings().facingMode||cameraFacing)==="user";
 function updatePreview(){
   if(closed)return;
   const video=stream.getVideoTracks()[0];
   local.classList.toggle("self",active);
-  local.classList.toggle("mirror",(video?.getSettings().facingMode||cameraFacing)==="user");
+  local.classList.toggle("mirror",isFront(video));
   local.hidden=!video?.enabled||video.readyState==="ended";
   if(!local.hidden&&local.isConnected)local.play().catch(()=>{});
 }
@@ -153,13 +158,16 @@ document.addEventListener("visibilitychange",()=>{
   if(stream)updatePreview();
   if(active&&remote.paused)playIncoming();
 });
-function setup(initialName=""){
+const cleanText=(text,limit)=>text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,limit);
+function setup(initialName="",initialNote=""){
   const name=el("input",{maxLength:28,autocomplete:"off",dir:"auto",value:initialName});
+  const note=el("input",{maxLength:80,autocomplete:"off",dir:"auto",value:initialNote});
   const video=mainButton("Görüntülü","Video",()=>prepare(true));
   const audio=button(L("Yalnızca ses","Voice only"),()=>prepare(false));
   const controls=row(video,audio);
   async function prepare(withVideo){
-    if(!host&&!name.value.trim()){
+    const guestName=cleanText(name.value,28);
+    if(!host&&!guestName){
       alertUser("Önce adını yaz.","Enter your name first.");name.focus();return;
     }
     video.disabled=audio.disabled=true;
@@ -172,22 +180,23 @@ function setup(initialName=""){
     const submit=mainButton(host?"Davet oluştur":"Katılma isteği gönder",host?"Create invitation":"Request to join",()=>{
       submit.disabled=again.disabled=true;
       submit.replaceChildren(L("Lütfen bekle…","Please wait…"));
-      (host?create():join(name.value.trim())).catch(fail);
+      (host?create():join(guestName,cleanText(note.value,80))).catch(fail);
     });
-    const again=button(L("Geri","Back"),()=>{stop(stream);local.srcObject=null;setup(name.value);});
+    const again=button(L("Geri","Back"),()=>{stop(stream);local.srcObject=null;setup(name.value,note.value);});
     const view=el("div",{className:"view"},el("span",{className:"standby"},L("Yalnızca ses","Voice only")),local);
     show(el("div",{className:"preview"},view,row(micButton(),cameraButton())),
       el("div",{className:"steps",id:"steps"}));
     root.classList.add("lobby");
-    steps(host?tag("Ön izleme","Preview"):roomBadge(),title("Hazır mısın?","Ready?"),
+    steps(host?tag("Özel Odam","My private room"):roomBadge(),title("Görüşme ön izlemesi","Call preview"),
       human("Onaydan önce karşı tarafa ses veya görüntü gitmez.","No sound or video is sent before approval."),
+      host?"":label(L("Aytaç’a mesaj (isteğe bağlı)","Message for Aytaç (optional)"),note),
       row(again,submit));
     updatePreview();
   }
   show(host?tag("İkimiz Live","Live for two"):roomBadge(),host?title("Özel Odam","My private room"):
     title("Aytaç seni davet etti","Aytaç invited you"),
-    host?human("Tek kişilik davet oluştur. Misafirin kodunu doğruladığında görüşme başlar.","Invite one person. Check their code before starting the call."):
-    human("Adını yaz, görüşme türünü seç ve ön izlemede katılma isteğini gönder.","Enter your name, choose video or voice, then request to join from the preview."),
+    host?human("Görüşme türünü seç ve bir kişiye davet gönder. Misafirin isteğini kabul ettiğinde görüşme başlar.","Choose video or voice and invite one guest. The call starts when you accept their request."):
+    human("Adını yaz ve görüşme türünü seç. Bir sonraki adımda katılma isteği gönderebilirsin.","Enter your name and choose video or voice. You can request to join on the next screen."),
     host?"":label(L("Adın","Your name"),name),controls,
     el("small",{},L("Site görüşmeyi kaydetmez. Bağlantı için Supabase ve Google STUN kullanılır. Karşı taraf IP adresini görebilir. Sayfadan ayrılınca görüşme kapanır.",
     "The site does not record calls. Setup uses Supabase and Google STUN. Your peer may see your IP address. Leaving ends the session.")));
@@ -230,7 +239,7 @@ function cameraButton(){
 function micButton(){
   const audio=stream.getAudioTracks()[0];
   const btn=button("",()=>{audio.enabled=!audio.enabled;draw();});
-  function draw(){btn.replaceChildren(audio.enabled?L("Sesi kapat","Mute"):L("Sesi aç","Unmute"));btn.setAttribute("aria-pressed",!audio.enabled);}
+  function draw(){btn.replaceChildren(audio.enabled?L("Mikrofonu kapat","Mute mic"):L("Mikrofonu aç","Unmute mic"));btn.setAttribute("aria-pressed",!audio.enabled);}
   draw();return btn;
 }
 function expiry(seconds){
@@ -274,8 +283,8 @@ async function create(){
   })):null;
   const box=el("div",{className:"qr-box"});qr(box,link.value);
   const details=el("div",{className:"details"},
-    human("Bu sekmeyi açık tut. Misafirin kendi cihazında QR kodu okutsun veya özelden gönderdiğin bağlantıyı açsın.",
-      "Keep this tab open. On another device, your guest can scan the code or open the link you send privately."),
+    human("Bağlantıyı özelden gönder veya misafirine QR kodu okut. Bu sekmeyi açık tut. Katılma isteği burada görünecek.",
+      "Send the link privately or let your guest scan the QR code. Keep this tab open to see their request."),
     box,link,row(copy,share));
   const toggle=button("",()=>{
     details.hidden=!details.hidden;
@@ -292,34 +301,39 @@ async function create(){
     details,row(toggle,leave("Daveti iptal et","Cancel invite")));
   poll();
 }
-async function join(name){
+function verification(code){
+  return el("details",{className:"verification"},
+    el("summary",{},L("Güvenlik kodu (isteğe bağlı)","Security code (optional)")),
+    el("strong",{className:"code",dir:"ltr"},code),
+    human("Emin değilsen görüşmeden önce bu kodu güvendiğin başka bir kanaldan karşılaştır.",
+      "If in doubt, compare this code through another trusted channel before the call."));
+}
+async function join(name,note){
   clientKey=hex(random(32));
   const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
-  const status=await call("join",{ticket:proof,payload:await seal("request",{name,code})});
+  const status=await call("join",{ticket:proof,payload:await seal("request",{name,code,note})});
   started=true;
   forgetInvite();
-  const copy=button(L("Kodu kopyala","Copy code"),async()=>{
-    try{await navigator.clipboard.writeText(code);copy.replaceChildren(L("Kopyalandı","Copied"));}
-    catch{alertUser("Altı haneli kodu seçip kopyala.","Select and copy the six digits.");}
-  });
-  steps(row(roomBadge(),expiry(status.seconds)),title("Onay bekleniyor","Waiting for approval"),
-    human("Bu kodu Aytaç’a bildiğin başka bir kanaldan ilet. Sayfayı açık tut.","Send this code to Aytaç through a trusted channel. Keep this page open."),
-    el("strong",{className:"code"},code),row(copy,leave("Vazgeç","Cancel")));
+  steps(row(roomBadge(),expiry(status.seconds)),title("Aytaç’ın onayı bekleniyor","Waiting for Aytaç to accept"),
+    human("İsteğin gönderildi. Bu sayfayı açık tut. Aytaç kabul ettiğinde görüşme otomatik başlayacak.",
+      "Request sent. Keep this page open. The call will start automatically when Aytaç accepts."),
+    verification(code),leave("İsteği geri çek","Withdraw request"));
   poll();
 }
 async function approve(status){
-  const {name,code}=await open("request",status.data);
-  if(!/^[0-9]{6}$/.test(code)||typeof name!=="string"||closed)throw Error();
-  const input=el("input",{inputMode:"numeric",maxLength:6,autocomplete:"off",placeholder:"000000"});
-  const accept=mainButton("Onayla ve bağlan","Accept and connect",()=>{
-    if(input.value!==code)return alertUser("Kod eşleşmedi. Misafirinden kontrol etmesini iste.","Codes do not match. Check with your guest.");
-    negotiate(true).catch(fail);
-  });
-  accept.disabled=true;input.oninput=()=>accept.disabled=!/^\d{6}$/.test(input.value);
-  input.onkeydown=e=>{if(e.key==="Enter")accept.click();};
-  steps(row(roomBadge(),expiry(status.seconds)),title("Katılma isteği","Join request"),el("h2",{},name.slice(0,28)),
-    human("Misafirinin ekranındaki 6 haneli kodu güvenilir bir kanaldan alıp buraya gir.","Ask your guest for the 6-digit code through a trusted channel and enter it here."),
-    label(L("Misafirin kodu","Guest code"),input),row(accept,leave("Reddet ve kapat","Decline and close")));
+  const {name,code,note=""}=await open("request",status.data);
+  if(typeof code!=="string"||!/^\d{6}$/.test(code)||typeof name!=="string"||!cleanText(name,28)||typeof note!=="string"||closed)throw Error();
+  const message=cleanText(note,80);
+  const accept=mainButton("Kabul et ve bağlan","Accept and connect",()=>negotiate(true).catch(fail));
+  steps(row(roomBadge(),expiry(status.seconds)),title("Katılma isteği","Join request"),
+    el("div",{className:"request"},el("h2",{dir:"auto"},cleanText(name,28)),
+      message?el("p",{dir:"auto"},message):null),
+    human("Misafirin kimliği doğrulanmadı. Yalnızca beklediğin kişiyi kabul et.",
+      "Your guest’s identity is unverified. Only accept the person you invited."),
+    verification(code),row(accept,leave("Reddet ve kapat","Decline and close")));
+  const heading=document.querySelector("#steps h1");
+  heading.tabIndex=-1;
+  heading.focus();
 }
 
 async function poll(){
@@ -430,7 +444,11 @@ function connected(){
   const flip=button(L("Kamerayı çevir","Flip camera"),()=>changeCamera(true));
   const screen=button("",shareScreen);
   function refresh(){
+    if(closed)return;
     updatePreview();
+    // WebRTC doesn't preserve facingMode on the receiver's video track.
+    const source=screenTrack?"screen":!camera?"off":isFront(camera)?"front":"rear";
+    if(channel.readyState==="open")channel.send(JSON.stringify({type:"videoSource",data:source}));
     cameraBtn.replaceChildren(camera?L("Kamerayı kapat","Camera off"):L("Kamerayı aç","Camera on"));
     flip.hidden=!camera;
     screen.replaceChildren(screenTrack?L("Paylaşımı durdur","Stop sharing"):L("Ekranı paylaş","Share screen"));
@@ -477,10 +495,13 @@ function connected(){
   show(row(roomBadge(),tag("Bağlandı · 2/2","Connected · 2/2"),leave()),
     el("div",{className:"view"},el("span",{className:"standby"},L("Sesli görüşme","Voice call")),remote,local),
     audio,row(micButton(),cameraBtn,flip,screen),sections);
-  root.classList.add("in-call");local.srcObject=stream;refresh();
+  root.classList.add("in-call");local.srcObject=stream;
+  stopExtras=startExtras(channel,sections,host,alertUser,source=>{
+    remote.classList.toggle("mirror",source==="front");
+  });
+  refresh();
   remote.srcObject=new MediaStream(pc.getReceivers().map(r=>r.track));
   playIncoming();
-  stopExtras=startExtras(channel,sections,host,alertUser);
 }
 async function init(){
   if(window.self!==window.top||!window.isSecureContext||!navigator.mediaDevices||!window.RTCPeerConnection)
