@@ -1,5 +1,6 @@
 """Local fake media and live_fixture.mjs. Set WEBKIT_HOST=1 for a WebKit to Chromium call."""
-import os
+import os, subprocess, tempfile
+from pathlib import Path
 from functools import partial
 from threading import Thread
 from http.server import ThreadingHTTPServer
@@ -11,9 +12,25 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
     base=f"http://127.0.0.1:{server.server_port}/"
     b=w.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"),args=["--allow-loopback-in-peer-connection","--disable-features=WebRtcHideLocalIpsWithMdns","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--autoplay-policy=no-user-gesture-required"])
     wk=w.webkit.launch(executable_path=w.webkit.executable_path) if os.getenv('WEBKIT_HOST')=='1' else None
+    video_url="https://media.example.org/sample.webm"
+    video_requests=[]
+    with tempfile.TemporaryDirectory() as work:
+        clip=Path(work)/'sample.webm'
+        subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","color=size=128x72:rate=5:duration=12","-c:v","libvpx","-g","5",str(clip)],check=True)
+        video_file={"name":clip.name,"mimeType":"video/webm","buffer":clip.read_bytes()}
     errors=[]
     def route(r):
         req=r.request
+        if req.url==video_url:
+            video_requests.append(req.url)
+            data=video_file['buffer']
+            headers={"Accept-Ranges":"bytes"}
+            if "range" in req.headers:
+                start,end=req.headers["range"].split("=")[1].split("-")
+                left,right=int(start or 0),min(int(end or len(data)-1),len(data)-1)
+                headers["Content-Range"]=f"bytes {left}-{right}/{len(data)}"
+                return r.fulfill(status=206,body=data[left:right+1],content_type='video/webm',headers=headers)
+            return r.fulfill(body=data,content_type='video/webm',headers=headers)
         if req.url.startswith((base,"blob:"+base)):return r.continue_()
         if 'site_editor' in req.url: return r.fulfill(json=[{"apps":[{"id":"example","name":"Demo app"}],"updated_at":"now"}],headers={"Access-Control-Allow-Origin":"*"})
         if 'site_tools' in req.url: return r.fulfill(json=[])
@@ -27,6 +44,11 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         p=ctx.new_page()
         if auth:p.add_init_script("""sessionStorage.setItem("aytacabay.admin.session",JSON.stringify({access_token:"DEMO"}))""")
         p.add_init_script("""window.pcs=[];const Orig=RTCPeerConnection;window.RTCPeerConnection=class extends Orig{constructor(options){super({...options,iceServers:[]});pcs.push(this)}}""")
+        p.add_init_script("""{
+            window.sources=[];
+            const start=AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start=function(...args){sources.push(this);return start.apply(this,args);};
+        }""")
         p.on('pageerror',lambda e:errors.append(str(e)))
 
         p.set_default_timeout(8000);p.route("**/*",route)
@@ -36,7 +58,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
     # Simulate the rear camera and a display on a single-device test browser.
     g.add_init_script("""{
         const devices=navigator.mediaDevices, capture=devices.getUserMedia.bind(devices);
-        devices.getDisplayMedia=()=>capture({video:true});
+        devices.getDisplayMedia=async opts=>window.display=await capture({video:true,audio:!!opts.audio});
         window.captures=0;
         devices.getUserMedia=async options=>{
             captures++;
@@ -199,6 +221,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         select_game('Hiç Yapmadım')
         click(g,'Yaptım');click(a,'Yapmadım')
         a.get_by_text('Farklı seçimler',exact=True).wait_for()
+        for p in (a,g):p.wait_for_selector('.game-card[data-result=draw]')
         for name in ('Sessiz Sinema','Yasaklı Kelimeler'):
             select_game(name)
             assert not g.locator('.game-card h2').count()
@@ -208,6 +231,9 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
             click(g,'Bildi!')
             a.get_by_text('Bildiniz!',exact=True).wait_for()
             same_card()
+            click(a,'Yeni tur')
+            click(a,'Bilemedi')
+            for p in (a,g):p.wait_for_selector('.game-card[data-result=loss]')
         select_game('Bu mu, Şu mu?')
         for p in (a,g):p.locator('.game-card button').first.click()
         g.get_by_text('Aynı seçim!',exact=True).wait_for()
@@ -219,25 +245,42 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
                 assert 'Deniz <img>' not in a.locator('.game-card').inner_text()
         until(g,"document.querySelectorAll('.game-card bdi').length===2")
         assert not g.locator('.game-card img').count()
+        for p in (a,g):p.wait_for_selector('.game-card[data-result=win]')
+        click(a,'Yeni tur')
+        for p,answer in ((a,'Mavi'),(g,'Yeşil')):
+            p.locator('.game-card input').fill(answer)
+            click(p,'Yanıtla')
+        for p in (a,g):p.wait_for_selector('.game-card[data-result=loss]')
         select_game('Doğruluk mu Cesaret mi?')
         click(a,'Doğruluk')
         same_card()
+        click(a,'Tamamladım')
+        for p in (a,g):p.wait_for_selector('.game-card[data-result=win]')
         click(a,'Yeni tur')
         click(g,'Cesaret')
         same_card()
+        click(g,'Pas')
+        for p in (a,g):p.wait_for_selector('.game-card[data-result=draw]')
         select_game('Taş Kâğıt Makas')
         click(g,'Makas');click(a,'Taş')
         a.get_by_text('Kazandın!',exact=True).wait_for()
         g.get_by_text('Partnerin kazandı',exact=True).wait_for()
+        for p,color in ((a,"rgb(131, 237, 177)"),(g,"rgb(255, 146, 149)")):
+            assert p.locator('.game-score').evaluate('el=>getComputedStyle(el).backgroundColor')==color
         click(a,'Yeni tur')
         click(a,'Kâğıt');click(g,'Kâğıt')
         a.get_by_text('Berabere',exact=True).wait_for()
+        for p in (a,g):
+            p.wait_for_selector('.game-card[data-result=draw]')
+            assert p.locator('.game-score').evaluate('el=>getComputedStyle(el).backgroundColor')=="rgb(255, 220, 105)"
         assert '1 – 0' in a.locator('.game-score').inner_text()
         select_game('XOX')
         assert g.locator('.xo-grid button:enabled').count()==0
         for p,i in ((a,0),(g,3),(a,1),(g,4),(a,2)):
             p.bring_to_front();p.locator('.xo-grid button').nth(i).click()
         g.get_by_text('Partnerin kazandı',exact=True).wait_for()
+        assert a.locator('.game-card').get_attribute('data-result')=='win'
+        assert g.locator('.game-card').get_attribute('data-result')=='loss'
         assert all(p.locator('.xo-grid .win').count()==3 for p in (g,a))
         click(a,'Yeni tur')
         g.locator('.xo-grid button:enabled').first.wait_for()
@@ -249,8 +292,72 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         a.mouse.move(r["x"]+7,r["y"]+8);a.mouse.down();a.mouse.move(r["x"]+90,r["y"]+51,steps=5);a.mouse.up()
         until(g,"document.querySelector('canvas').getContext('2d').getImageData(0,0,900,500).data.some(Boolean)")
         for p in (a,g):click(p,'Ortam')
+        def slider(p,name,value):
+            p.locator('input[aria-labelledby="mix-'+name+'"]').fill(str(value))
+        assert a.locator('.mix-channel').count()==15
         click(a,'Yağmur')
-        g.wait_for_selector('.row button[aria-pressed=true]:has-text("Yağmur")')
+        g.wait_for_selector('#mix-rain[aria-pressed=true]')
+        assert not g.evaluate("sources.length")
+        click(g,"Dinle")
+        slider(g,'wind',55)
+        slider(a,'thunder',100)
+        for p in (a,g):
+            until(p,"document.querySelector('#mix-thunder + output').textContent==='100%' && document.querySelector('#mix-wind + output').textContent==='55%'")
+            until(p,"sources.length>=3")
+            fits(p)
+        g.locator('.mix-volume input').fill("8")
+        assert a.locator('.mix-volume input').input_value()=="35"
+        click(g,'Fırtına')
+        until(a,"document.querySelector('#mix-rumble + output').textContent==='40%'")
+        click(a,'Tüm sesleri sıfırla')
+        for p in (a,g):
+            until(p,"[...document.querySelectorAll('.mix-channel input')].every(el=>el.value==='0')")
+        print("15 sounds, consent, shared mix and local volume OK")
+        for p in (a,g):click(p,'Birlikte izle')
+        a.locator('#panels input[type=url]').fill('javascript:alert(1)')
+        click(a,'Bağlantıyı paylaş')
+        a.get_by_text("Geçerli bir HTTPS video veya site bağlantısı gir.",exact=True).wait_for()
+        assert not g.locator('.watch-link').is_visible()
+        a.locator('#panels input[type=url]').fill("https://cinema.example.org/watch/1")
+        click(a,'Bağlantıyı paylaş')
+        g.get_by_text('cinema.example.org',exact=True).wait_for()
+        assert g.locator('.watch-link a').get_attribute('rel')=='noopener noreferrer'
+        assert not g.locator('#panels video').get_attribute('src')
+        g.evaluate("window.originalMic=pcs[0].getSenders().find(s=>s.track?.kind==='audio').track")
+        click(g,'Sekmeyi sesli paylaş')
+        until(a,'!'+mirrored)
+        until(g,"pcs[0].getSenders().some(s=>s.track?.kind==='audio'&&s.track!==originalMic)")
+        click(g,'Mikrofonu kapat')
+        assert not g.evaluate("originalMic.enabled")
+        click(g,'Mikrofonu aç')
+        click(g,'Paylaşımı durdur')
+        until(a,mirrored)
+        assert g.evaluate("pcs[0].getSenders().some(s=>s.track===originalMic)&&display.getTracks().every(t=>t.readyState==='ended')")
+        print('link safety, tab sharing, microphone restore OK')
+        a.locator('#panels input[type=url]').fill(video_url)
+        click(a,'Bağlantıyı paylaş')
+        g.get_by_text('media.example.org',exact=True).wait_for()
+        assert not video_requests
+        for p in (a,g):
+            fits(p)
+            click(p,'Oynatıcıda aç')
+        for p in (a,g):until(p,"document.querySelector('#panels video').readyState>0")
+        click(g,'Oynatmayı eşitle')
+        a.evaluate("document.querySelector('#panels video').currentTime=3")
+        until(g,"Math.abs(document.querySelector('#panels video').currentTime-3)<.4")
+        a.evaluate("document.querySelector('#panels video').play()")
+        until(g,"!document.querySelector('#panels video').paused")
+        a.evaluate("document.querySelector('#panels video').pause()")
+        until(g,"document.querySelector('#panels video').paused")
+        for p in (a,g):
+            click(p,'Videoyu kapat')
+            click(p,'Cihazdan video seç')
+            p.locator('.watch-source input').set_input_files(video_file)
+            until(p,"document.querySelector('#panels video').readyState>0")
+        click(g,'Oynatmayı eşitle')
+        a.evaluate("document.querySelector('#panels video').currentTime=2")
+        until(g,"Math.abs(document.querySelector('#panels video').currentTime-2)<.4")
+        print('remote and local media sync OK')
         for p in (a,g):click(p,'Dosya')
         a.locator('#panels section:not([hidden]) input').set_input_files({"name":"hello.txt","mimeType":"text/plain","buffer":b'abc'*5700})
         click(a,"Dosyayı gönder")
@@ -263,6 +370,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         click(a,'Görüşmeyi bitir')
         for p in (a,g):
             until(p,'tracks.every(t=>t.readyState==="ended")')
+            until(p,'sources.every(s=>s.context.state==="closed")')
         # A guest can omit the message. Neither device connects when declined.
         a.goto(base+"live/?lang=en")
         click(a,'Video');click(a,'Continue')
@@ -283,7 +391,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Static,directory=os.getcwd())) 
         print('decline and cleanup OK')
     except:
         print('errors',errors)
-        for p in (a,g): print(p.locator("body").inner_text()[:240])
+        for p in (a,g): print(p.locator("body").inner_text()[:800])
         raise
     finally:
         if wk:wk.close()

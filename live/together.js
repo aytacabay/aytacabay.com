@@ -1,5 +1,7 @@
-import {el,L,button,row,label} from "../tools/ui.js?v=2";
-import {startGames} from "./games.js?v=1";
+import {el,L,button,row} from "../tools/ui.js?v=2";
+import {startGames} from "./games.js?v=2";
+import {startSounds} from "./sounds.js?v=1";
+import {startWatch} from "./watch.js?v=1";
 
 const btn=(tr,en,fn)=>button(L(tr,en),fn);
 const note=(tr,en)=>el("p",{},L(tr,en));
@@ -7,7 +9,7 @@ const input=(type,props)=>el("input",{type,...props});
 const pick=(list,i)=>Number.isInteger(i)&&i>=0&&i<list.length;
 const MB=1024*1024;
 
-export function startExtras(dc,root,host,warn,onVideoSource){
+export function startExtras(dc,root,host,warn,onVideoSource,tabButton){
   const tabs=row(),pages={},buttons={};
   let chosen="chat",alive=true;
   const next=Object.create(null);
@@ -92,54 +94,8 @@ export function startExtras(dc,root,host,warn,onVideoSource){
   next.clear=()=>ctx.clearRect(0,0,900,500);
   art.append(canvas,row(colors,btn("Temizle","Clear",()=>{if(send("clear"))next.clear();})));
 
-  const sounds=["rain","thunder","cafe","birds","fire"],audio=el("audio",{loop:true,volume:.18});
-  const permission=input("checkbox",{});
-  let soundId=-1;
-  const tracks=row();
-  function play(i){
-    if(i!==-1&&!pick(sounds,i))return;
-    soundId=i;audio.pause();
-    Array.from(tracks.children).forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
-    if(permission.checked&&i>=0){
-      audio.src="../tools/ambience/"+sounds[i]+".mp3";
-      audio.play().catch(()=>warn("Sesi açmak için ortama dokun.","Tap a sound to play it."));
-    }
-  }
-  permission.onchange=()=>play(soundId);
-  [["Yağmur","Rain"],["Gök gürültüsü","Thunder"],["Kafe","Café"],["Kuşlar","Birds"],["Şömine","Fire"]].forEach(([tr,en],i)=>
-    tracks.append(btn(tr,en,()=>{permission.checked=true;play(i);send("sound",i);})));
-  next.sound=i=>{play(i);notify("sound");};
-  const volume=input("range",{min:0,max:100,value:18});
-  volume.oninput=()=>audio.volume=+volume.value/100;
-  sound.append(el("label",{className:"tick"},permission,L("Ortak sesi dinle","Listen to shared ambience")),tracks,
-    label(L("Ses düzeyin","Your volume"),volume),btn("Durdur","Stop",()=>{play(-1);send("sound",-1);}));
-
-  const player=el("video",{controls:true,playsInline:true});
-  const source=input("file",{accept:"video/*"});
-  let url;
-  source.onchange=()=>{
-    if(url)URL.revokeObjectURL(url);
-    if(source.files.length)player.src=url=URL.createObjectURL(source.files[0]);
-  };
-  movie.append(note("İkiniz de aynı videoyu cihazınızdan açın. Dosya gönderilmez. Oynatma konumunu Aytaç eşitler.",
-    "Open the same video locally. It isn’t sent. Aytaç syncs playback."),source,player);
-  function sync(){
-    if(player.readyState>0)send("sync",{time:player.currentTime,paused:player.paused});
-  }
-  if(host){
-    player.onplay=player.onpause=player.onseeked=sync;
-    movie.append(btn("Şimdi eşitle","Sync now",sync));
-  }else{
-    const follow=input("checkbox",{});
-    movie.append(el("label",{className:"tick"},follow,L("Oynatmayı eşitle","Follow playback")));
-    next.sync=data=>{
-      notify("movie");
-      if(!follow.checked||!Number.isFinite(data?.time)||!player.duration)return;
-      player.currentTime=Math.max(0,Math.min(player.duration,data.time));
-      if(data.paused)player.pause();
-      else player.play().catch(()=>warn("Videoyu oynatmak için dokun.","Tap play on the video."));
-    };
-  }
+  const stopSounds=startSounds(sound,host,send,next,()=>notify("sound"));
+  const stopWatch=startWatch(movie,host,send,next,()=>notify("movie"),tabButton);
 
   const picker=input("file",{}),progress=el("p",{role:"status"}),received=el("div");
   let download,transfer;
@@ -185,8 +141,7 @@ export function startExtras(dc,root,host,warn,onVideoSource){
     }catch{/* Ignore invalid messages. */}
   };
   return ()=>{
-    alive=false;dc.onmessage=null;transfer=null;audio.pause();player.pause();
-    if(url)URL.revokeObjectURL(url);
+    alive=false;dc.onmessage=null;transfer=null;stopSounds();stopWatch();
     if(download)URL.revokeObjectURL(download);
   };
 }

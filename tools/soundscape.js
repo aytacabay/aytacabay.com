@@ -128,5 +128,11 @@ export function mixer(report) {
     if(ticket!==version)return;
     playing=true; await sync(levels,volume);
   }
-  return {play,stop,sync};
+  function dispose(){
+    ++version;playing=false;clearTimeout(fade);
+    for(const {source} of channels.values())source.stop();
+    channels.clear();
+    if(ctx&&ctx.state!=="closed")ctx.close().catch(()=>{});
+  }
+  return {play,stop,sync,dispose};
 }

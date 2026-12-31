@@ -1,7 +1,7 @@
 import {el,L,t,button,row,label} from "../tools/ui.js?v=2";
 import {icon} from "../tools/icons.js?v=2";
 import {owner,rpc} from "./access.js";
-import {startExtras} from "./together.js?v=4";
+import {startExtras} from "./together.js?v=5";
 
 const root=document.getElementById("screen"),warning=document.getElementById("warning");
 const back=document.getElementById("back");
@@ -59,7 +59,7 @@ const encoder=new TextEncoder(),decoder=new TextDecoder();
 const hex=data=>Array.from(data,x=>x.toString(16).padStart(2,"0")).join("");
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
 let key,proof,roomId,clientKey,token;
-let stream,pc,channel,sender,screenTrack,stopExtras,videoCheck;
+let stream,pc,channel,sender,screenTrack,stopExtras,videoCheck,releaseDisplay;
 let closed=false,started=false,active=false,phase="",pollTask,countdown,deadline,disconnect,expiredAt;
 let cameraFacing="user",failures=0,refreshAt=0;
 const stop=tracks=>tracks?.getTracks().forEach(track=>track.stop());
@@ -112,7 +112,7 @@ function finish(tr="Görüşme sona erdi.",en="The call has ended."){
   forgetInvite();
   clearTimeout(pollTask);clearTimeout(disconnect);clearTimeout(deadline);clearInterval(countdown);
   if(started)rpc("close",{room_id:roomId,client_key:clientKey},token,true).catch(()=>{});
-  stop(stream);screenTrack?.stop();channel?.close();pc?.close();stopExtras?.();
+  stop(stream);releaseDisplay?.();channel?.close();pc?.close();stopExtras?.();
   local.srcObject=remote.srcObject=null;
   root.classList.remove("in-call");
   show(title(tr,en),host&&token?mainButton("Özel Odam","My private room",()=>location.reload()):"");
@@ -453,7 +453,14 @@ function connected(){
   let camera=stream.getVideoTracks()[0];
   const cameraBtn=button("",()=>changeCamera(false));
   const flip=button(L("Kamerayı çevir","Flip camera"),()=>changeCamera(true));
-  const screen=button("",shareScreen);
+  const screen=button("",()=>shareScreen(false));
+  const tabButton=navigator.mediaDevices.getDisplayMedia?button("",()=>shareScreen(true)):null;
+  const mic=stream.getAudioTracks()[0];
+  const audioSender=pc.getSenders().find(s=>s.track===mic);
+  function busy(value){
+    cameraBtn.disabled=flip.disabled=screen.disabled=value;
+    if(tabButton)tabButton.disabled=value;
+  }
   function refresh(){
     if(closed)return;
     updatePreview();
@@ -463,10 +470,11 @@ function connected(){
     cameraBtn.replaceChildren(camera?L("Kamerayı kapat","Camera off"):L("Kamerayı aç","Camera on"));
     flip.hidden=!camera;
     screen.replaceChildren(screenTrack?L("Paylaşımı durdur","Stop sharing"):L("Ekranı paylaş","Share screen"));
-    screen.hidden=!navigator.mediaDevices.getDisplayMedia;
+    screen.hidden=!tabButton;
+    if(tabButton)tabButton.replaceChildren(screenTrack?L("Paylaşımı durdur","Stop sharing"):L("Sekmeyi sesli paylaş","Share tab with audio"));
   }
   async function changeCamera(switchSide){
-    cameraBtn.disabled=flip.disabled=screen.disabled=true;
+    busy(true);
     let next;
     try{
       const facing=switchSide?(cameraFacing==="user"?"environment":"user"):cameraFacing;
@@ -481,23 +489,70 @@ function connected(){
       if(camera){stream.addTrack(camera);cameraFacing=facing;}
     }catch{
       next?.stop();alertUser("Kamera değiştirilemedi.","Could not change camera.");
-    }finally{cameraBtn.disabled=flip.disabled=screen.disabled=false;refresh();}
+    }finally{
+      busy(false);refresh();
+      // The browser may have stopped tab capture while a camera prompt was open.
+      if(!closed&&screenTrack?.readyState==="ended")shareScreen(false);
+    }
   }
-  async function shareScreen(){
-    if(screen.disabled)return;
-    cameraBtn.disabled=flip.disabled=screen.disabled=true;
+  async function restoreCamera(){
+    releaseDisplay?.();
+    if(closed)return;
+    const restore=[sender.replaceTrack(camera||null)];
+    if(audioSender&&audioSender.track!==mic)restore.push(audioSender.replaceTrack(mic));
+    await Promise.all(restore);
+  }
+  async function shareScreen(tab){
+    if(screen.disabled||closed)return;
+    busy(true);
+    warning.replaceChildren();
     try{
-      if(screenTrack){
-        screenTrack.stop();screenTrack=null;await sender.replaceTrack(camera||null);
-      }else{
-        const display=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
-        if(closed){stop(display);return;}
-        screenTrack=display.getVideoTracks()[0];
-        screenTrack.onended=()=>{if(screenTrack&&!closed)shareScreen();};
-        await sender.replaceTrack(screenTrack);
+      if(screenTrack){await restoreCamera();return;}
+      const display=await navigator.mediaDevices.getDisplayMedia(tab?
+        {video:{displaySurface:"browser"},audio:true,selfBrowserSurface:"exclude",systemAudio:"exclude",surfaceSwitching:"exclude"}:
+        {video:true,audio:false});
+      if(closed){stop(display);return;}
+      const video=display.getVideoTracks()[0],audio=display.getAudioTracks()[0];
+      const surface=video?.getSettings().displaySurface;
+      if(!video||(tab&&surface&&surface!=="browser")){
+        stop(display);
+        alertUser("Yalnızca videonun açık olduğu tarayıcı sekmesini seç.","Select just the browser tab playing the video.");
+        return;
       }
-    }catch{screenTrack?.stop();screenTrack=null;alertUser("Ekran paylaşımı başlatılamadı.","Could not share the screen.");}
-    finally{cameraBtn.disabled=flip.disabled=screen.disabled=false;refresh();}
+      let ctx,mixed;
+      screenTrack=video;
+      releaseDisplay=()=>{
+        video.onended=null;
+        stop(display);mixed?.stop();ctx?.close().catch(()=>{});
+        screenTrack=releaseDisplay=null;
+      };
+      // Only a local click can capture a tab. Normal screen sharing stays video-only.
+      if(tab&&audio&&audioSender){
+        ctx=new AudioContext();
+        await ctx.resume();
+        if(closed)return;
+        const output=ctx.createMediaStreamDestination();
+        const tabGain=ctx.createGain();tabGain.gain.value=.65;
+        ctx.createMediaStreamSource(new MediaStream([audio])).connect(tabGain).connect(output);
+        ctx.createMediaStreamSource(new MediaStream([mic])).connect(output);
+        mixed=output.stream.getAudioTracks()[0];
+        await audioSender.replaceTrack(mixed);
+      }else if(tab){
+        alertUser("Sekme sesi alınamadı. Görüntü paylaşılıyor. Ses için paylaşımı durdurup sekme sesi seçeneğini işaretle.",
+          "The tab is sharing video only. Stop and select tab audio to share sound if available.");
+      }
+      if(closed)return;
+      video.onended=()=>{if(screenTrack===video&&!closed)shareScreen(false);};
+      await sender.replaceTrack(video);
+    }catch(error){
+      if(!closed){
+        await restoreCamera().catch(()=>{});
+        if(error.name!=="AbortError")alertUser("Paylaşım başlatılamadı. Tarayıcı izinlerini kontrol et.","Could not start sharing. Check your browser permissions.");
+      }
+    }finally{
+      busy(false);refresh();
+      if(!closed&&screenTrack?.readyState==="ended")shareScreen(false);
+    }
   }
   const audio=mainButton("Görüşmeyi oynat","Play call",playIncoming);
   audio.id="play-incoming";
@@ -509,7 +564,7 @@ function connected(){
   root.classList.add("in-call");local.srcObject=stream;
   stopExtras=startExtras(channel,sections,host,alertUser,source=>{
     remote.classList.toggle("mirror",source==="front");
-  });
+  },tabButton);
   refresh();
   remote.srcObject=new MediaStream(pc.getReceivers().map(r=>r.track));
   playIncoming();

@@ -84,6 +84,7 @@ export function startGames(panel,host,send,next,notify){
     const result=outcome=>{
       if(outcome>0)mine++;
       if(outcome<0)theirs++;
+      card.dataset.result=outcome>0?"win":outcome<0?"loss":"draw";
       return el("div",{className:"game-score",role:"status"},
         outcome>0?L("Kazandın!","You won!"):outcome<0?L("Partnerin kazandı","Your partner won"):L("Berabere","Draw"),
         el("p",{},L("Sen ","You "),String(mine)," – ",String(theirs),L(" Partnerin"," Partner")));
@@ -123,7 +124,15 @@ function answers({card,first,move,result,prompt,id}){
     area.replaceChildren(el("p",{},L("Sen · ","You · "),choice(mine)),
       el("p",{},L("Partnerin · ","Partner · "),choice(peer)));
     if(hands)area.append(result(mine===peer?0:(mine-peer+3)%3===1?1:-1));
-    else if(!free)area.append(el("strong",{},mine===peer?L("Aynı seçim!","You matched!"):L("Farklı seçimler","Different choices")));
+    else{
+      // Different preferences are neutral, not a lost round.
+      const clean=value=>value.normalize("NFC").toLocaleLowerCase("tr").replace(/\s+/g," ");
+      const same=free?clean(mine)===clean(peer):mine===peer;
+      card.dataset.result=same?"win":free?"loss":"draw";
+      area.append(el("strong",{className:"game-score",role:"status"},free?
+        (same?L("Aynı cevap!","Same answer!"):L("Farklı cevaplar","Different answers")):
+        (same?L("Aynı seçim!","You matched!"):L("Farklı seçimler","Different choices"))));
+    }
   }
   function answer(value){
     if(mine==null&&move(value)){mine=value;reveal();}
@@ -145,29 +154,40 @@ function guess({card,first,move,prompt,id}){
   const clues=id==="clues";
   const pair=clues?prompt.map(s=>s.split(",")[0]):prompt;
   let done=false;
-  function show(){
-    if(done)return false;
+  function show(correct){
+    if(done||typeof correct!=="boolean")return false;
     done=true;
-    card.replaceChildren(title(pair),text("Bildiniz!","You got it!"));return true;
+    card.dataset.result=correct?"win":"loss";
+    card.replaceChildren(title(pair),el("strong",{className:"game-score",role:"status"},
+      correct?L("Bildiniz!","You got it!"):L("Bilemediniz","Missed it")));return true;
   }
   if(first){
     card.append(title(pair));
     if(clues)card.append(text("Bu kelimeleri kullanmadan anlat.","Describe it without using these words."),
       el("strong",{},L(...prompt.map(s=>s.split(",").slice(1).join(" · ")))));
     else card.append(text("Konuşmadan canlandır.","Act without speaking."));
-    card.append(btn("Bildi!","Guessed!",()=>{if(move(true))show();}));
+    card.append(row(btn("Bildi!","Guessed!",()=>{if(move(true))show(true);}),
+      btn("Bilemedi","Missed",()=>{if(move(false))show(false);})));
   }else card.append(text("Partnerinin ne anlattığını tahmin et.","Guess what your partner is describing."));
-  return value=>!first&&value===true&&show();
+  return value=>!first&&show(value);
 }
 
 function challenge({card,first,move},draw){
   const decks=[truth,dares];
   let selected=false;
   function show(value){
+    if(selected&&typeof value==="boolean"&&!card.dataset.result){
+      card.dataset.result=value?"win":"draw";
+      card.lastChild.replaceWith(el("strong",{className:"game-score",role:"status"},
+        value?L("Tamamlandı!","Completed!"):L("Pas","Skipped")));
+      return true;
+    }
     if(selected||!valid(decks,value?.choice)||!valid(decks[value.choice],value.idx))return false;
     selected=true;
     card.replaceChildren(first?text("Sıra sende","Your turn"):text("Sıra partnerinde","Your partner’s turn"),
-      title(decks[value.choice][value.idx]));return true;
+      title(decks[value.choice][value.idx]),first?
+        row(btn("Tamamladım","Done",()=>{if(move(true))show(true);}),btn("Pas","Skip",()=>{if(move(false))show(false);})):
+        text("Partnerini bekliyorsun…","Waiting for your partner…"));return true;
   }
   function choose(choice){
     const value={choice,idx:draw(decks[choice])};
