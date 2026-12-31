@@ -1,5 +1,5 @@
 import {el,L,button,row,label} from "../tools/ui.js?v=2";
-import {who,never,words,actions} from "../tools/prompts.js";
+import {startGames} from "./games.js?v=1";
 
 const btn=(tr,en,fn)=>button(L(tr,en),fn);
 const note=(tr,en)=>el("p",{},L(tr,en));
@@ -55,59 +55,7 @@ export function startExtras(dc,root,host,warn,onVideoSource){
   next.chat=text=>line(text,false);
   chat.append(log,form,el("small",{},L("Son 80 mesaj bu sekmede kalır. Görüşme bitince silinir.","Last 80 messages stay in this tab until the call ends.")));
 
-  const decks=[who,never,[...words,...actions]];
-  let round,number=0,queue=[],lastType=-1;
-  const playArea=el("section");
-  function deal(kind){
-    if(lastType!==kind||!queue.length)queue=decks[kind].map((_,i)=>i);
-    lastType=kind;
-    const idx=queue.splice(Math.floor(Math.random()*queue.length),1)[0];
-    const data={kind,idx,n:++number};
-    if(send("deal",data))begin(data);
-  }
-  function begin(data){
-    const {kind,idx,n}=data;
-    if(!pick(decks,kind)||!pick(decks[kind],idx)||!Number.isSafeInteger(n)||n<1)return;
-    const question=el("h2",{},L(...decks[kind][idx]));
-    round={n,kind,question};
-    if(kind===2){
-      const actor=(n%2===1)===host;
-      playArea.replaceChildren(actor?question:note("Partnerinin ne anlattığını tahmin et.","Guess what your partner is acting out."),
-        actor?note("Konuşmadan canlandır.","Act without speaking."):"",
-        btn("Bildi!","Guessed!",()=>{if(send("solved",n))solved(n);}));
-    }else{
-      const options=kind===0?[["Aytaç","Aytaç"],["Misafir","Guest"]]:[["Yaptım","I have"],["Yapmadım","I haven’t"]];
-      round.options=options;
-      playArea.replaceChildren(question,row(...options.map(([tr,en],i)=>btn(tr,en,()=>{
-        if(send("vote",{n,i})){round.mine=i;reveal();}
-      }))));
-    }
-    notify("game");
-  }
-  function solved(n){
-    if(round?.n===n&&round?.kind===2)playArea.replaceChildren(round.question,el("strong",{},"✓"));
-  }
-  function reveal(){
-    if(round.mine==null)return;
-    if(round.peer==null){
-      playArea.replaceChildren(round.question,note("Partnerini bekliyorsun…","Waiting for your partner…"));return;
-    }
-    const choice=i=>L(...round.options[i]);
-    playArea.replaceChildren(round.question,
-      el("p",{},L("Sen · ","You · "),choice(round.mine)),
-      el("p",{},L("Partnerin · ","Partner · "),choice(round.peer)));
-    notify("game");
-  }
-  next.deal=data=>{if(!host&&data)begin(data);};
-  next.vote=data=>{
-    if(!round?.options||round.peer!=null||round.n!==data?.n||!pick(round.options,data.i))return;
-    round.peer=data.i;reveal();
-  };
-  next.solved=solved;
-  if(host)game.append(row(btn("Kim Daha Çok?","Who’s More Likely?",()=>deal(0)),
-    btn("Hiç Yapmadım","Never Have I Ever",()=>deal(1)),btn("Sessiz Sinema","Charades",()=>deal(2))));
-  else playArea.append(note("Aytaç bir oyun seçtiğinde kartın burada açılacak.","Your card appears when Aytaç picks a game."));
-  game.append(playArea);
+  startGames(game,host,send,next,()=>notify("game"));
 
   const canvas=el("canvas",{width:900,height:500}),ctx=canvas.getContext("2d");
   const palette=["#242039","#dd365d","#177466","#295cdb"];

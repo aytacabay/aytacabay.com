@@ -1,6 +1,7 @@
 import {el,L,t,button,row,label} from "../tools/ui.js?v=2";
+import {icon} from "../tools/icons.js?v=2";
 import {owner,rpc} from "./access.js";
-import {startExtras} from "./together.js?v=3";
+import {startExtras} from "./together.js?v=4";
 
 const root=document.getElementById("screen"),warning=document.getElementById("warning");
 const back=document.getElementById("back");
@@ -159,45 +160,55 @@ document.addEventListener("visibilitychange",()=>{
   if(active&&remote.paused)playIncoming();
 });
 const cleanText=(text,limit)=>text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,limit);
-function setup(initialName="",initialNote=""){
+function setup(initialName="",initialNote="",withVideo=true){
   const name=el("input",{maxLength:28,autocomplete:"off",dir:"auto",value:initialName});
   const note=el("input",{maxLength:80,autocomplete:"off",dir:"auto",value:initialNote});
-  const video=mainButton("Görüntülü","Video",()=>prepare(true));
-  const audio=button(L("Yalnızca ses","Voice only"),()=>prepare(false));
-  const controls=row(video,audio);
-  async function prepare(withVideo){
+  const video=el("input",{type:"radio",name:"mode",value:"video",checked:withVideo});
+  const audio=el("input",{type:"radio",name:"mode",value:"voice",checked:!withVideo});
+  const modes=el("fieldset",{className:"call-modes"},
+    el("legend",{},L("Görüşme türü","Call type")),
+    el("div",{},el("label",{},video,icon("film",20),L("Görüntülü","Video")),
+      el("label",{},audio,icon("mic",20),L("Yalnızca ses","Voice only"))));
+  const proceed=mainButton("Devam","Continue",prepare);
+  proceed.classList.add("continue");
+  proceed.append(icon("arrow",20));
+  async function prepare(){
+    if(proceed.disabled)return;
     const guestName=cleanText(name.value,28);
     if(!host&&!guestName){
       alertUser("Önce adını yaz.","Enter your name first.");name.focus();return;
     }
-    video.disabled=audio.disabled=true;
+    name.disabled=modes.disabled=proceed.disabled=true;
     warning.replaceChildren();
-    try{await capture(withVideo);}catch{
-      alertUser("Mikrofon veya kamera açılamadı. Tarayıcı izinlerini kontrol et.","Check your microphone or camera permissions.");
-      video.disabled=audio.disabled=false;return;
+    try{await capture(video.checked);}catch{
+      if(closed)return;
+      if(video.checked)alertUser("Kamera veya mikrofon açılamadı. İzinleri kontrol et ya da yalnızca sesle devam et.","Check camera and microphone access or try voice only.");
+      else alertUser("Mikrofon açılamadı. Tarayıcı izinlerini kontrol et.","Check your microphone permission.");
+      name.disabled=modes.disabled=proceed.disabled=false;return;
     }
     if(closed)return;
-    const submit=mainButton(host?"Davet oluştur":"Katılma isteği gönder",host?"Create invitation":"Request to join",()=>{
+    const submit=mainButton(host?"Davet oluştur":"Görüşmeye katıl",host?"Create invitation":"Join call",()=>{
       submit.disabled=again.disabled=true;
       submit.replaceChildren(L("Lütfen bekle…","Please wait…"));
       (host?create():join(guestName,cleanText(note.value,80))).catch(fail);
     });
-    const again=button(L("Geri","Back"),()=>{stop(stream);local.srcObject=null;setup(name.value,note.value);});
+    const again=button(L("Geri","Back"),()=>{stop(stream);local.srcObject=null;setup(name.value,note.value,video.checked);});
     const view=el("div",{className:"view"},el("span",{className:"standby"},L("Yalnızca ses","Voice only")),local);
     show(el("div",{className:"preview"},view,row(micButton(),cameraButton())),
       el("div",{className:"steps",id:"steps"}));
     root.classList.add("lobby");
     steps(host?tag("Özel Odam","My private room"):roomBadge(),title("Görüşme ön izlemesi","Call preview"),
-      human("Onaydan önce karşı tarafa ses veya görüntü gitmez.","No sound or video is sent before approval."),
+      host?human("Misafirini kabul edene kadar sesin ve görüntün paylaşılmaz.","Your audio and video stay private until you accept your guest."):
+        human("Aytaç kabul ettiğinde görüşme başlar. O zamana kadar sesin ve görüntün paylaşılmaz.","The call starts when Aytaç accepts. Your audio and video stay private until then."),
       host?"":label(L("Aytaç’a mesaj (isteğe bağlı)","Message for Aytaç (optional)"),note),
       row(again,submit));
     updatePreview();
   }
   show(host?tag("İkimiz Live","Live for two"):roomBadge(),host?title("Özel Odam","My private room"):
     title("Aytaç seni davet etti","Aytaç invited you"),
-    host?human("Görüşme türünü seç ve bir kişiye davet gönder. Misafirin isteğini kabul ettiğinde görüşme başlar.","Choose video or voice and invite one guest. The call starts when you accept their request."):
-    human("Adını yaz ve görüşme türünü seç. Bir sonraki adımda katılma isteği gönderebilirsin.","Enter your name and choose video or voice. You can request to join on the next screen."),
-    host?"":label(L("Adın","Your name"),name),controls,
+    host?human("Görüşme türünü seç. Ön izlemeden sonra davetini paylaşabilirsin.","Choose a call type. You can share your invitation after the preview."):
+    human("Adını yaz ve görüşme türünü seç. Devam edince ön izleme açılır.","Enter your name and choose a call type. Tap Continue to preview the call."),
+    host?"":label(L("Adın","Your name"),name),modes,proceed,
     el("small",{},L("Site görüşmeyi kaydetmez. Bağlantı için Supabase ve Google STUN kullanılır. Karşı taraf IP adresini görebilir. Sayfadan ayrılınca görüşme kapanır.",
     "The site does not record calls. Setup uses Supabase and Google STUN. Your peer may see your IP address. Leaving ends the session.")));
 }
@@ -315,21 +326,21 @@ async function join(name,note){
   started=true;
   forgetInvite();
   steps(row(roomBadge(),expiry(status.seconds)),title("Aytaç’ın onayı bekleniyor","Waiting for Aytaç to accept"),
-    human("İsteğin gönderildi. Bu sayfayı açık tut. Aytaç kabul ettiğinde görüşme otomatik başlayacak.",
-      "Request sent. Keep this page open. The call will start automatically when Aytaç accepts."),
-    verification(code),leave("İsteği geri çek","Withdraw request"));
+    human("Bu sayfayı açık tut. Aytaç kabul ettiğinde görüşme otomatik başlayacak.",
+      "Keep this page open. The call will start automatically when Aytaç accepts."),
+    verification(code),leave("Vazgeç","Cancel"));
   poll();
 }
 async function approve(status){
   const {name,code,note=""}=await open("request",status.data);
   if(typeof code!=="string"||!/^\d{6}$/.test(code)||typeof name!=="string"||!cleanText(name,28)||typeof note!=="string"||closed)throw Error();
   const message=cleanText(note,80);
-  const accept=mainButton("Kabul et ve bağlan","Accept and connect",()=>negotiate(true).catch(fail));
+  const accept=mainButton("Kabul et ve başlat","Accept and start",()=>negotiate(true).catch(fail));
   steps(row(roomBadge(),expiry(status.seconds)),title("Katılma isteği","Join request"),
     el("div",{className:"request"},el("h2",{dir:"auto"},cleanText(name,28)),
       message?el("p",{dir:"auto"},message):null),
-    human("Misafirin kimliği doğrulanmadı. Yalnızca beklediğin kişiyi kabul et.",
-      "Your guest’s identity is unverified. Only accept the person you invited."),
+    human("Bu adı misafirin yazdı. Davet ettiğin kişiyse görüşmeyi başlat.",
+      "Your guest entered this name. Start the call if this is the person you invited."),
     verification(code),row(accept,leave("Reddet ve kapat","Decline and close")));
   const heading=document.querySelector("#steps h1");
   heading.tabIndex=-1;
